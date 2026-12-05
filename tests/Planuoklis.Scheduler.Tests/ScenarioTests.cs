@@ -39,4 +39,50 @@ public class ScenarioTests
         Assert.Equal(new DateTime(2026, 10, 12, 9, 0, 0), reportBlock.End);
         Assert.Empty(plan.NotPlaced);
     }
+
+    // Conflict: free only 07:00–08:00 and 17:00–18:00. Tasks A, B, C of 60 min each.
+    // → A 07:00–08:00, B 17:00–18:00, C doesn't fit because there is no free time left.
+    [Fact]
+    public void Overloaded_day_leaves_the_last_task_without_free_time()
+    {
+        RecurringFixed work = new RecurringFixed
+        {
+            Id = "work",
+            Weekdays = [DayOfWeek.Monday],
+            StartTime = new TimeOnly(8, 0),
+            EndTime = new TimeOnly(17, 0),
+        };
+        RecurringFixed evening = new RecurringFixed
+        {
+            Id = "evening",
+            Weekdays = [DayOfWeek.Monday],
+            StartTime = new TimeOnly(18, 0),
+            EndTime = new TimeOnly(22, 0),
+        };
+        OneTimeFlexible a = new OneTimeFlexible { Id = "A", Minutes = 60, Priority = Priority.High };
+        OneTimeFlexible b = new OneTimeFlexible { Id = "B", Minutes = 60, Priority = Priority.Low };
+        OneTimeFlexible c = new OneTimeFlexible { Id = "C", Minutes = 60, Priority = Priority.Low };
+        ScheduleInput input = new ScheduleInput
+        {
+            PlanFrom = MondayStart,
+            PlanUntil = TuesdayStart,
+            Items = [work, evening, a, b, c],
+        };
+
+        Plan plan = new Planner(new GreedyAlgorithm()).ScheduleWeek(input);
+
+        List<Block> blocks = plan.Grid.Blocks();
+        Block blockA = Assert.Single(blocks, block => block.Item == a);
+        Assert.Equal(new DateTime(2026, 10, 12, 7, 0, 0), blockA.Start);
+        Assert.Equal(new DateTime(2026, 10, 12, 8, 0, 0), blockA.End);
+
+        Block blockB = Assert.Single(blocks, block => block.Item == b);
+        Assert.Equal(new DateTime(2026, 10, 12, 17, 0, 0), blockB.Start);
+        Assert.Equal(new DateTime(2026, 10, 12, 18, 0, 0), blockB.End);
+
+        Unplaced unplaced = Assert.Single(plan.NotPlaced);
+        Assert.Equal(c, unplaced.Item);
+        Assert.Equal(UnplacedCause.NoFreeTime, unplaced.Cause);
+        Assert.Empty(unplaced.RuleIds);
+    }
 }
