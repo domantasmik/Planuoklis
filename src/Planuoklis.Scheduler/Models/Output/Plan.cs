@@ -5,5 +5,5 @@ namespace Planuoklis.Scheduler;
 public sealed class Plan
 {
     public required Grid Grid { get; init; }
-    public List<Flexible> NotPlaced { get; } = new List<Flexible>();
+    public List<Unplaced> NotPlaced { get; } = new List<Unplaced>();
 }

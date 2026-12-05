@@ -11,7 +11,7 @@ public sealed class GreedyAlgorithm : IPlacementAlgorithm
             DateTime? start = FirstAllowedStart(item, plan.Grid, settings, rules);
 
             if (start is null)
-                plan.NotPlaced.Add(item);
+                plan.NotPlaced.Add(ReasonFinder.Find(item, plan.Grid, settings, rules));
             else
                 plan.Grid.Place(start.Value, start.Value.AddMinutes(item.Minutes), item);
         }
