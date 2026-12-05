@@ -1,73 +1,87 @@
 namespace Planuoklis.Scheduler;
 
-// The planned time cut into 15-minute cells, from PlanFrom to PlanUntil.
-// Each cell is empty (free) or linked to the item that took it.
-// Nothing can be placed on top of something else: Place refuses time that is taken.
+// The productive time, cut into 15-minute cells: each day from DayStart to DayEnd, only inside PlanFrom–PlanUntil.
+// A cell is empty (free) or linked to the item that took it. Time outside the productive window has no cells,
+// so nothing can ever be placed there.
 public sealed class Grid
 {
     public const int CellMinutes = 15;
 
-    public DateTime Start { get; }
-    private readonly Item?[] _cells;
+    // Key = the cell's start time, value = the item that took it (null = free). Sorted by time.
+    private readonly SortedDictionary<DateTime, Item?> _cells = new SortedDictionary<DateTime, Item?>();
 
-    public Grid(DateTime planFrom, DateTime planUntil)
+    public Grid(DateTime planFrom, DateTime planUntil, Settings settings)
     {
-        Start = planFrom;
-        int cellCount = (int)((planUntil - planFrom).TotalMinutes / CellMinutes);
-        _cells = new Item?[cellCount];
+        DateOnly firstDay = DateOnly.FromDateTime(planFrom);
+        DateOnly lastDay = DateOnly.FromDateTime(planUntil);
+
+        for (DateOnly day = firstDay; day <= lastDay; day = day.AddDays(1))
+        {
+            DateTime dayStart = day.ToDateTime(settings.DayStart);
+            DateTime dayEnd = day.ToDateTime(settings.DayEnd);
+
+            for (DateTime time = dayStart; time < dayEnd; time = time.AddMinutes(CellMinutes))
+                if (time >= planFrom && time.AddMinutes(CellMinutes) <= planUntil)
+                    _cells.Add(time, null);
+        }
     }
 
-    public DateTime End => TimeOf(_cells.Length);
+    // Every cell's start time, earliest first. These are the times an item can start at.
+    public IEnumerable<DateTime> CellStarts => _cells.Keys;
 
-    // With the grid starting Mon 07:00: Mon 07:15 → cell 1, and cell 1 → Mon 07:15.
-    public int IndexOf(DateTime time) => (int)((time - Start).TotalMinutes / CellMinutes);
-
-    public DateTime TimeOf(int index) => Start.AddMinutes(index * CellMinutes);
-
-    // Free = inside the grid and no cell already taken.
+    // Free = every 15 minutes from start to end has a cell, and none is taken.
     public bool IsFree(DateTime start, DateTime end)
     {
-        if (start < Start || end > End)
-            return false;
-
-        for (int i = IndexOf(start); i < IndexOf(end); i++)
-            if (_cells[i] is not null)
+        for (DateTime time = start; time < end; time = time.AddMinutes(CellMinutes))
+            if (!_cells.TryGetValue(time, out Item? owner) || owner is not null)
                 return false;
 
         return true;
     }
 
-    // Links every cell from start to end to the item.
+    // Puts a flexible item on the grid. Refuses time that is taken or has no cells.
     public void Place(DateTime start, DateTime end, Item item)
     {
         if (!IsFree(start, end))
             throw new InvalidOperationException($"{item.Id}: {start}–{end} is not free.");
 
-        for (int i = IndexOf(start); i < IndexOf(end); i++)
-            _cells[i] = item;
+        for (DateTime time = start; time < end; time = time.AddMinutes(CellMinutes))
+            _cells[time] = item;
+    }
+
+    // Puts a fixed item on the grid, cut to the cells that exist: work 06:00–10:00 with the day starting at 08:00
+    // takes the cells 08:00–10:00. Two fixed items may not take the same cell.
+    public void PlaceCut(DateTime start, DateTime end, Item item)
+    {
+        for (DateTime time = start; time < end; time = time.AddMinutes(CellMinutes))
+        {
+            if (!_cells.TryGetValue(time, out Item? owner))
+                continue;
+            if (owner is not null)
+                throw new InvalidOperationException($"{item.Id} overlaps {owner.Id}.");
+
+            _cells[time] = item;
+        }
     }
 
     // Reads the grid back as blocks: neighbouring cells linked to the same item become one block.
-    // E.g. cells 28–35 linked to "report" → report 07:00–09:00.
+    // E.g. cells 08:00–08:45 linked to "report" → report 08:00–09:00.
     public List<Block> Blocks()
     {
         List<Block> blocks = new List<Block>();
-        int i = 0;
 
-        while (i < _cells.Length)
+        foreach (KeyValuePair<DateTime, Item?> cell in _cells)
         {
-            Item? item = _cells[i];
-            if (item is null)
-            {
-                i++;
+            if (cell.Value is null)
                 continue;
-            }
 
-            int first = i;
-            while (i < _cells.Length && ReferenceEquals(_cells[i], item))
-                i++;
+            DateTime cellEnd = cell.Key.AddMinutes(CellMinutes);
+            Block? last = blocks.Count > 0 ? blocks[^1] : null;
 
-            blocks.Add(new Block { Item = item, Start = TimeOf(first), End = TimeOf(i) });
+            if (last is not null && ReferenceEquals(last.Item, cell.Value) && last.End == cell.Key)
+                blocks[^1] = last with { End = cellEnd };
+            else
+                blocks.Add(new Block { Item = cell.Value, Start = cell.Key, End = cellEnd });
         }
 
         return blocks;
