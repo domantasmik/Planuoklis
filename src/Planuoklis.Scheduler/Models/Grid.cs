@@ -86,4 +86,17 @@ public sealed class Grid
 
         return blocks;
     }
+
+    // When the item's time on the grid ends, or null if it isn't on the grid.
+    // E.g. "write report" in cells 10:00–11:45 → 12:00.
+    public DateTime? EndOf(string itemId)
+    {
+        DateTime? end = null;
+
+        foreach (KeyValuePair<DateTime, Item?> cell in _cells)
+            if (cell.Value is not null && cell.Value.Id == itemId)
+                end = cell.Key.AddMinutes(CellMinutes);
+
+        return end;
+    }
 }

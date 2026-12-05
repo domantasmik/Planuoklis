@@ -6,5 +6,6 @@ public static class HardRules
     public static IHardRule[] All() =>
     [
         new HR9Deadline(),
+        new HR10Dependencies(),
     ];
 }

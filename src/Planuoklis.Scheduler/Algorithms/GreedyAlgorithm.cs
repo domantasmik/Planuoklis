@@ -19,12 +19,49 @@ public sealed class GreedyAlgorithm : IPlacementAlgorithm
 
     // Who gets time first: tasks with a deadline (earliest deadline first), then by priority (High first).
     // Items that tie keep their input order, so the result is always the same.
+    // Finally, no task comes before the tasks it depends on.
     private static List<Flexible> InPlacementOrder(List<Flexible> toPlace)
     {
-        return toPlace
+        List<Flexible> sorted = toPlace
             .OrderBy(DeadlineOrEndOfTime)
             .ThenByDescending(item => item.Priority)
             .ToList();
+
+            sorted = DependenciesFirst(sorted);
+            
+        return sorted;
+    }
+
+    // Takes items in sorted order, but an item has to wait until the tasks it depends on are taken.
+    // E.g. sorted [send report (due Wed), write report (due Fri)] → [write report, send report].
+    // Assumes there are no circular dependencies (checked when the input is validated).
+    private static List<Flexible> DependenciesFirst(List<Flexible> sorted)
+    {
+        List<Flexible> result = new List<Flexible>();
+        HashSet<string> takenIds = new HashSet<string>();
+        List<Flexible> waiting = new List<Flexible>(sorted);
+
+        while (waiting.Count > 0)
+        {
+            Flexible next = waiting.First(item => DependenciesAreTaken(item, takenIds));
+            result.Add(next);
+            takenIds.Add(next.Id);
+            waiting.Remove(next);
+        }
+
+        return result;
+    }
+
+    private static bool DependenciesAreTaken(Flexible item, HashSet<string> takenIds)
+    {
+        if (item is not OneTimeFlexible task)
+            return true;
+
+        foreach (string dependencyId in task.DependsOn)
+            if (!takenIds.Contains(dependencyId))
+                return false;
+
+        return true;
     }
 
     // Tasks without a deadline, and habits, count as due at "the end of time" (year 9999), so they go last.
