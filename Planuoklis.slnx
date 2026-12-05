@@ -2,4 +2,7 @@
   <Folder Name="/src/">
     <Project Path="src/Planuoklis.Scheduler/Planuoklis.Scheduler.csproj" />
   </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Planuoklis.Scheduler.Tests/Planuoklis.Scheduler.Tests.csproj" />
+  </Folder>
 </Solution>
