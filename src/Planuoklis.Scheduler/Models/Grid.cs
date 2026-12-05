@@ -7,12 +7,12 @@ public sealed class Grid
 {
     public const int CellMinutes = 15;
 
-    private readonly DateTime _start;
+    public DateTime Start { get; }
     private readonly Item?[] _cells;
 
     public Grid(DateTime planFrom, DateTime planUntil)
     {
-        _start = planFrom;
+        Start = planFrom;
         int cellCount = (int)((planUntil - planFrom).TotalMinutes / CellMinutes);
         _cells = new Item?[cellCount];
     }
@@ -20,14 +20,14 @@ public sealed class Grid
     public DateTime End => TimeOf(_cells.Length);
 
     // With the grid starting Mon 07:00: Mon 07:15 → cell 1, and cell 1 → Mon 07:15.
-    public int IndexOf(DateTime time) => (int)((time - _start).TotalMinutes / CellMinutes);
+    public int IndexOf(DateTime time) => (int)((time - Start).TotalMinutes / CellMinutes);
 
-    public DateTime TimeOf(int index) => _start.AddMinutes(index * CellMinutes);
+    public DateTime TimeOf(int index) => Start.AddMinutes(index * CellMinutes);
 
     // Free = inside the grid and no cell already taken.
     public bool IsFree(DateTime start, DateTime end)
     {
-        if (start < _start || end > End)
+        if (start < Start || end > End)
             return false;
 
         for (int i = IndexOf(start); i < IndexOf(end); i++)
