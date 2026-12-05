@@ -1,0 +1,10 @@
+namespace Planuoklis.Scheduler;
+
+// The one place that lists the hard rules. A new rule = one new class + one line here.
+public static class HardRules
+{
+    public static IHardRule[] All() =>
+    [
+        new HR9Deadline(),
+    ];
+}

@@ -3,14 +3,13 @@ namespace Planuoklis.Scheduler;
 // The steps every plan goes through. Where flexible items go is decided by the injected algorithm.
 public sealed class Planner
 {
-    // Business requirements every flexible item must meet. Added one by one.
-    private readonly IHardRule[] _rules = [];
-
     private readonly IPlacementAlgorithm _algorithm;
+    private readonly IHardRule[] _rules;
 
-    public Planner(IPlacementAlgorithm algorithm)
+    public Planner(IPlacementAlgorithm algorithm, IHardRule[] rules)
     {
         _algorithm = algorithm;
+        _rules = rules;
     }
 
     public Plan ScheduleWeek(ScheduleInput input)

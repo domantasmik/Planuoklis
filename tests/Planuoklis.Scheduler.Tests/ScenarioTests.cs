@@ -32,7 +32,7 @@ public class ScenarioTests
             Items = [work, report],
         };
 
-        Plan plan = new Planner(new GreedyAlgorithm()).ScheduleWeek(input);
+        Plan plan = new Planner(new GreedyAlgorithm(), HardRules.All()).ScheduleWeek(input);
 
         Block reportBlock = Assert.Single(plan.Grid.Blocks(), block => block.Item == report);
         Assert.Equal(new DateTime(2026, 10, 12, 7, 0, 0), reportBlock.Start);
@@ -69,7 +69,7 @@ public class ScenarioTests
             Items = [work, evening, a, b, c],
         };
 
-        Plan plan = new Planner(new GreedyAlgorithm()).ScheduleWeek(input);
+        Plan plan = new Planner(new GreedyAlgorithm(), HardRules.All()).ScheduleWeek(input);
 
         List<Block> blocks = plan.Grid.Blocks();
         Block blockA = Assert.Single(blocks, block => block.Item == a);
