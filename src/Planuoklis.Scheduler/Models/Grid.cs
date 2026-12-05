@@ -46,4 +46,30 @@ public sealed class Grid
         for (int i = IndexOf(start); i < IndexOf(end); i++)
             _cells[i] = item;
     }
+
+    // Reads the grid back as blocks: neighbouring cells linked to the same item become one block.
+    // E.g. cells 28–35 linked to "report" → report 07:00–09:00.
+    public List<Block> Blocks()
+    {
+        List<Block> blocks = new List<Block>();
+        int i = 0;
+
+        while (i < _cells.Length)
+        {
+            Item? item = _cells[i];
+            if (item is null)
+            {
+                i++;
+                continue;
+            }
+
+            int first = i;
+            while (i < _cells.Length && ReferenceEquals(_cells[i], item))
+                i++;
+
+            blocks.Add(new Block { Item = item, Start = TimeOf(first), End = TimeOf(i) });
+        }
+
+        return blocks;
+    }
 }
