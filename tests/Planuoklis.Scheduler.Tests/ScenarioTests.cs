@@ -85,4 +85,31 @@ public class ScenarioTests
         Assert.Equal(UnplacedCause.NoFreeTime, unplaced.Cause);
         Assert.Empty(unplaced.RuleIds);
     }
+
+    // Impossible: the whole day is free, task 180 min with deadline Monday 09:00.
+    // The earliest it could end is 10:00, after the deadline → not placed, blocked by HR9.
+    [Fact]
+    public void Task_that_cannot_end_before_its_deadline_is_blocked_by_HR9()
+    {
+        OneTimeFlexible task = new OneTimeFlexible
+        {
+            Id = "task",
+            Minutes = 180,
+            Deadline = new DateTime(2026, 10, 12, 9, 0, 0),
+        };
+        ScheduleInput input = new ScheduleInput
+        {
+            PlanFrom = MondayStart,
+            PlanUntil = TuesdayStart,
+            Items = [task],
+        };
+
+        Plan plan = new Planner(new GreedyAlgorithm(), HardRules.All()).ScheduleWeek(input);
+
+        Assert.Empty(plan.Grid.Blocks());
+        Unplaced unplaced = Assert.Single(plan.NotPlaced);
+        Assert.Equal(task, unplaced.Item);
+        Assert.Equal(UnplacedCause.BlockedByRules, unplaced.Cause);
+        Assert.Equal(["HR9"], unplaced.RuleIds);
+    }
 }
