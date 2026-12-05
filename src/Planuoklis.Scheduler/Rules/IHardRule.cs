@@ -6,5 +6,5 @@ public interface IHardRule
 {
     string Id { get; }
 
-    bool Allows(Flexible item, DateTime start, DateTime end, Grid grid, ScheduleInput input);
+    bool Allows(Flexible item, DateTime start, DateTime end, Grid grid, Settings settings);
 }

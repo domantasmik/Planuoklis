@@ -1,8 +1,8 @@
 namespace Planuoklis.Scheduler;
 
-// Finds a time for every flexible item and places it on the grid.
-// The fixed items are already on the grid when this runs.
+// Fills the plan: finds a time on the grid for every item in toPlace, using only times every hard rule allows.
+// An item that doesn't fit goes to plan.NotPlaced. The fixed items are already on the grid.
 public interface IPlacementAlgorithm
 {
-    void Place(Grid grid, ScheduleInput input);
+    void ScheduleItems(Plan plan, List<Flexible> toPlace, Settings settings, IHardRule[] rules);
 }
