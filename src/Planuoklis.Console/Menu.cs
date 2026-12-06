@@ -33,7 +33,7 @@ public sealed class Menu
             else if (choice == "2")
                 RunAddTask();
             else if (choice == "3")
-                Console.WriteLine("Not yet.");
+                SettingsPrompts.Edit(_settingsService);
             else if (choice == "4" || choice is null)
                 return;
         }
