@@ -14,6 +14,8 @@ public sealed class Planner
 
     public Plan ScheduleWeek(ScheduleInput input)
     {
+        InputValidator.Check(input);
+
         Grid grid = new Grid(input.PlanFrom, input.PlanUntil, input.Settings);
         PlaceFixedItems(grid, input);
 
