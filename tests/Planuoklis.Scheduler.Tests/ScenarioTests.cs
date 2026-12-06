@@ -112,4 +112,25 @@ public class ScenarioTests
         Assert.Equal(UnplacedCause.BlockedByRules, unplaced.Cause);
         Assert.Equal(["HR9"], unplaced.RuleIds);
     }
+
+    // Error: A depends on B and B depends on A → input error "circular dependency", no plan.
+    [Fact]
+    public void Circular_dependency_is_an_input_error_and_no_plan_is_made()
+    {
+        OneTimeFlexible a = new OneTimeFlexible { Id = "A", Minutes = 60, DependsOn = ["B"] };
+        OneTimeFlexible b = new OneTimeFlexible { Id = "B", Minutes = 60, DependsOn = ["A"] };
+        ScheduleInput input = new ScheduleInput
+        {
+            PlanFrom = MondayStart,
+            PlanUntil = TuesdayStart,
+            Items = [a, b],
+        };
+        Planner planner = new Planner(new GreedyAlgorithm(), HardRules.All());
+
+        InvalidInputException error = Assert.Throws<InvalidInputException>(() => planner.ScheduleWeek(input));
+
+        Assert.Equal(
+            ["A is part of a circular dependency.", "B is part of a circular dependency."],
+            error.Problems);
+    }
 }
