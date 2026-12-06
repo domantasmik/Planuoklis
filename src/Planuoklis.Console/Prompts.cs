@@ -31,8 +31,8 @@ public static class Prompts
         }
     }
 
-    // A date → from that day 00:00. Empty → from now, rounded up to the next 15 minutes.
-    public static DateTime AskPlanFrom()
+    // A date → from that day 00:00. Empty → from now, rounded up to the next cell.
+    public static DateTime AskPlanFrom(int cellMinutes)
     {
         while (true)
         {
@@ -40,7 +40,7 @@ public static class Prompts
             string text = Console.ReadLine() ?? "";
 
             if (text == "")
-                return RoundUpToQuarter(DateTime.Now);
+                return RoundUp(DateTime.Now, cellMinutes);
             if (DateTime.TryParseExact(text, "yyyy-MM-dd", null, DateTimeStyles.None, out DateTime date))
                 return date;
 
@@ -48,11 +48,11 @@ public static class Prompts
         }
     }
 
-    // 10:07 → 10:15, 10:15 → 10:15.
-    private static DateTime RoundUpToQuarter(DateTime time)
+    // With 15-minute cells: 10:07 → 10:15, 10:15 → 10:15.
+    private static DateTime RoundUp(DateTime time, int cellMinutes)
     {
         DateTime hourStart = new DateTime(time.Year, time.Month, time.Day, time.Hour, 0, 0);
-        int quarters = (int)Math.Ceiling((time - hourStart).TotalMinutes / Grid.CellMinutes);
-        return hourStart.AddMinutes(quarters * Grid.CellMinutes);
+        int cells = (int)Math.Ceiling((time - hourStart).TotalMinutes / cellMinutes);
+        return hourStart.AddMinutes(cells * cellMinutes);
     }
 }

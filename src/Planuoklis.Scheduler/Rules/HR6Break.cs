@@ -9,11 +9,11 @@ public sealed class HR6Break : IHardRule
 
     public bool Allows(Flexible item, DateTime start, DateTime end, Grid grid, Settings settings)
     {
-        for (DateTime time = start.AddMinutes(-settings.BreakMinutes); time < start; time = time.AddMinutes(Grid.CellMinutes))
+        for (DateTime time = start.AddMinutes(-settings.BreakMinutes); time < start; time = time.AddMinutes(grid.CellMinutes))
             if (grid.IsTakenAt(time))
                 return false;
 
-        for (DateTime time = end; time < end.AddMinutes(settings.BreakMinutes); time = time.AddMinutes(Grid.CellMinutes))
+        for (DateTime time = end; time < end.AddMinutes(settings.BreakMinutes); time = time.AddMinutes(grid.CellMinutes))
             if (grid.IsTakenAt(time))
                 return false;
 

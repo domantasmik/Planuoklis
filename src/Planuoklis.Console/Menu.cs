@@ -9,12 +9,14 @@ public sealed class Menu
     private readonly Client _client;
     private readonly PlanService _planService;
     private readonly TaskService _taskService;
+    private readonly SettingsService _settingsService;
 
-    public Menu(Client client, PlanService planService, TaskService taskService)
+    public Menu(Client client, PlanService planService, TaskService taskService, SettingsService settingsService)
     {
         _client = client;
         _planService = planService;
         _taskService = taskService;
+        _settingsService = settingsService;
     }
 
     public void Run()
@@ -40,7 +42,7 @@ public sealed class Menu
     // Plans 7 days from the chosen start and prints the result, or the input problems.
     private void RunPlan()
     {
-        DateTime planFrom = Prompts.AskPlanFrom();
+        DateTime planFrom = Prompts.AskPlanFrom(_settingsService.Get().CellMinutes);
         DateTime planUntil = planFrom.Date.AddDays(7);
 
         try
@@ -59,7 +61,7 @@ public sealed class Menu
     // Asks for the task. If linked tasks have another priority, asks before changing them; "n" cancels.
     private void RunAddTask()
     {
-        OneTimeFlexible task = TaskPrompts.AskNewTask(_taskService);
+        OneTimeFlexible task = TaskPrompts.AskNewTask(_taskService, _settingsService.Get().CellMinutes);
         List<OneTimeFlexible> conflicts = _taskService.PriorityConflicts(task);
 
         if (conflicts.Count > 0)

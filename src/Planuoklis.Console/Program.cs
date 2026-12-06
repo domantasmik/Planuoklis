@@ -14,5 +14,6 @@ Console.WriteLine($"Hello, {client.Name}.");
 
 PlanService planService = new PlanService(repository, new Planner(new GreedyAlgorithm(), HardRules.All()));
 TaskService taskService = new TaskService(repository);
+SettingsService settingsService = new SettingsService(repository);
 
-new Menu(client, planService, taskService).Run();
+new Menu(client, planService, taskService, settingsService).Run();

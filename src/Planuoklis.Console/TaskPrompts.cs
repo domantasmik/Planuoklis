@@ -7,10 +7,10 @@ namespace Planuoklis.ConsoleApp;
 // Asks for a new one-time task, field by field. Each field is asked again until the answer is usable.
 public static class TaskPrompts
 {
-    public static OneTimeFlexible AskNewTask(TaskService taskService)
+    public static OneTimeFlexible AskNewTask(TaskService taskService, int cellMinutes)
     {
         string id = AskId(taskService);
-        int minutes = AskMinutes();
+        int minutes = AskMinutes(cellMinutes);
         DateTime? deadline = AskDeadline();
 
         // A deadline puts the task above every priority, so priority is only asked without one.
@@ -41,14 +41,14 @@ public static class TaskPrompts
         }
     }
 
-    private static int AskMinutes()
+    private static int AskMinutes(int cellMinutes)
     {
         while (true)
         {
-            if (int.TryParse(Ask($"Minutes (multiple of {Grid.CellMinutes})"), out int minutes)
-                && minutes > 0 && minutes % Grid.CellMinutes == 0)
+            if (int.TryParse(Ask($"Minutes (multiple of {cellMinutes})"), out int minutes)
+                && minutes > 0 && minutes % cellMinutes == 0)
                 return minutes;
-            Console.WriteLine($"Must be a positive multiple of {Grid.CellMinutes}.");
+            Console.WriteLine($"Must be a positive multiple of {cellMinutes}.");
         }
     }
 

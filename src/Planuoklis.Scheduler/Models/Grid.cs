@@ -1,17 +1,18 @@
 namespace Planuoklis.Scheduler;
 
-// The productive time, cut into 15-minute cells: each day from DayStart to DayEnd, only inside PlanFrom–PlanUntil.
-// A cell is empty (free) or linked to the item that took it. Time outside the productive window has no cells,
-// so nothing can ever be placed there.
+// The productive time, cut into cells of Settings.CellMinutes (e.g. 15 min): each day from DayStart to DayEnd,
+// only inside PlanFrom–PlanUntil. A cell is empty (free) or linked to the item that took it.
+// Time outside the productive window has no cells, so nothing can ever be placed there.
 public sealed class Grid
 {
-    public const int CellMinutes = 15;
+    public int CellMinutes { get; }
 
     // Key = the cell's start time, value = the item that took it (null = free). Sorted by time.
     private readonly SortedDictionary<DateTime, Item?> _cells = new SortedDictionary<DateTime, Item?>();
 
     public Grid(DateTime planFrom, DateTime planUntil, Settings settings)
     {
+        CellMinutes = settings.CellMinutes;
         DateOnly firstDay = DateOnly.FromDateTime(planFrom);
         DateOnly lastDay = DateOnly.FromDateTime(planUntil);
 

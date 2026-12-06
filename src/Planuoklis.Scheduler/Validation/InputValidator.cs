@@ -23,9 +23,16 @@ public static class InputValidator
             problems.Add("PlanUntil must be later than PlanFrom.");
     }
 
-    // Every time must be on a 15-minute mark (07:00, 07:15 …) and every duration a multiple of 15.
+    // Every time must lie on the cell size (e.g. 07:00, 07:15 … for 15 min) and every duration be a multiple of it.
     private static void CheckOnGrid(ScheduleInput input, List<string> problems)
     {
+        int cell = input.Settings.CellMinutes;
+        if (cell <= 0 || 60 % cell != 0)
+        {
+            problems.Add($"Cell size of {cell} min must divide an hour evenly (5, 10, 15, 20, 30 or 60).");
+            return;
+        }
+
         List<TimeOnly> times = [TimeOnly.FromDateTime(input.PlanFrom), TimeOnly.FromDateTime(input.PlanUntil),
                                 input.Settings.DayStart, input.Settings.DayEnd];
 
@@ -35,15 +42,15 @@ public static class InputValidator
             times.AddRange([item.StartTime, item.EndTime]);
 
         foreach (TimeOnly time in times)
-            if (time.Minute % Grid.CellMinutes != 0 || time.Second != 0)
-                problems.Add($"{time} is not on a 15-minute mark.");
+            if (time.Minute % cell != 0 || time.Second != 0)
+                problems.Add($"{time} is not on a {cell}-minute mark.");
 
         foreach (Flexible item in input.Items.OfType<Flexible>())
-            if (item.Minutes % Grid.CellMinutes != 0)
-                problems.Add($"{item.Id}: {item.Minutes} min is not a multiple of 15.");
+            if (item.Minutes % cell != 0)
+                problems.Add($"{item.Id}: {item.Minutes} min is not a multiple of {cell}.");
 
-        if (input.Settings.BreakMinutes % Grid.CellMinutes != 0)
-            problems.Add($"Break of {input.Settings.BreakMinutes} min is not a multiple of 15.");
+        if (input.Settings.BreakMinutes % cell != 0)
+            problems.Add($"Break of {input.Settings.BreakMinutes} min is not a multiple of {cell}.");
     }
 
     // A task may only depend on other one-time tasks in the input.
