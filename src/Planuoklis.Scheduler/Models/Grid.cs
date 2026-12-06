@@ -109,4 +109,16 @@ public sealed class Grid
 
         return false;
     }
+
+    // Minutes of tasks and habits on this day. Fixed items (work) don't count.
+    public int FlexibleMinutesOn(DateOnly day)
+    {
+        int minutes = 0;
+
+        foreach (KeyValuePair<DateTime, Item?> cell in _cells)
+            if (DateOnly.FromDateTime(cell.Key) == day && cell.Value is Flexible)
+                minutes += CellMinutes;
+
+        return minutes;
+    }
 }
