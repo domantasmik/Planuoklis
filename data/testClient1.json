@@ -1,0 +1,45 @@
+{
+  "Id": "testClient1",
+  "Name": "Test client 1",
+  "Data": {
+    "Settings": {
+      "DayStart": "07:00:00",
+      "DayEnd": "22:00:00",
+      "DailyLimitMinutes": null,
+      "BreakMinutes": 15
+    },
+    "RecurringFixedItems": [
+      {
+        "Id": "work",
+        "Weekdays": [ "Monday", "Tuesday", "Wednesday", "Thursday", "Friday" ],
+        "StartTime": "09:00:00",
+        "EndTime": "17:00:00"
+      }
+    ],
+    "OneTimeFixedItems": [],
+    "RecurringFlexibleItems": [
+      {
+        "Id": "gym",
+        "Minutes": 60,
+        "TimesPerWeek": 3,
+        "Priority": "Medium",
+        "WindowStart": "17:00:00",
+        "WindowEnd": "22:00:00"
+      }
+    ],
+    "OneTimeFlexibleItems": [
+      {
+        "Id": "report",
+        "Minutes": 180,
+        "Priority": "High",
+        "Deadline": "2026-12-18T23:59:00"
+      },
+      {
+        "Id": "slides",
+        "Minutes": 180,
+        "Priority": "Medium",
+        "Deadline": "2026-12-14T12:00:00"
+      }
+    ]
+  }
+}

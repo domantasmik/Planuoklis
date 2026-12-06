@@ -1,0 +1,48 @@
+{
+  "Id": "testClient2",
+  "Name": "Test client 2",
+  "Data": {
+    "Settings": {
+      "DayStart": "08:00:00",
+      "DayEnd": "20:00:00",
+      "DailyLimitMinutes": 240,
+      "BreakMinutes": 0
+    },
+    "RecurringFixedItems": [
+      {
+        "Id": "lectures",
+        "Weekdays": [ "Monday", "Wednesday" ],
+        "StartTime": "10:00:00",
+        "EndTime": "14:00:00"
+      }
+    ],
+    "OneTimeFixedItems": [
+      {
+        "Id": "exam",
+        "Start": "2026-12-17T09:00:00",
+        "End": "2026-12-17T12:00:00"
+      }
+    ],
+    "RecurringFlexibleItems": [
+      {
+        "Id": "run",
+        "Minutes": 60,
+        "TimesPerWeek": 2,
+        "Priority": "Low"
+      }
+    ],
+    "OneTimeFlexibleItems": [
+      {
+        "Id": "studyMath",
+        "Minutes": 120,
+        "Priority": "High",
+        "Deadline": "2026-12-17T09:00:00"
+      },
+      {
+        "Id": "studyPhysics",
+        "Minutes": 120,
+        "Priority": "Medium"
+      }
+    ]
+  }
+}
