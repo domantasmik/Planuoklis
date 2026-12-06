@@ -99,4 +99,14 @@ public sealed class Grid
 
         return end;
     }
+
+    // Does any cell on this day belong to this item? E.g. is "gym" already on Monday?
+    public bool IsOnDay(Item item, DateOnly day)
+    {
+        foreach (KeyValuePair<DateTime, Item?> cell in _cells)
+            if (DateOnly.FromDateTime(cell.Key) == day && ReferenceEquals(cell.Value, item))
+                return true;
+
+        return false;
+    }
 }

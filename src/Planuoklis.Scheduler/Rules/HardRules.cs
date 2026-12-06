@@ -7,5 +7,6 @@ public static class HardRules
     [
         new HR9Deadline(),
         new HR10Dependencies(),
+        new HR11HabitOncePerDay(),
     ];
 }
