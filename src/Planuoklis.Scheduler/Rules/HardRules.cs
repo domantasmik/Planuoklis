@@ -5,6 +5,7 @@ public static class HardRules
 {
     public static IHardRule[] All() =>
     [
+        new HR3Window(),
         new HR9Deadline(),
         new HR10Dependencies(),
         new HR11HabitOncePerDay(),
