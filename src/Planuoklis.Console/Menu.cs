@@ -10,13 +10,16 @@ public sealed class Menu
     private readonly PlanService _planService;
     private readonly TaskService _taskService;
     private readonly SettingsService _settingsService;
+    private readonly BacklogService _backlogService;
 
-    public Menu(Client client, PlanService planService, TaskService taskService, SettingsService settingsService)
+    public Menu(Client client, PlanService planService, TaskService taskService,
+        SettingsService settingsService, BacklogService backlogService)
     {
         _client = client;
         _planService = planService;
         _taskService = taskService;
         _settingsService = settingsService;
+        _backlogService = backlogService;
     }
 
     public void Run()
@@ -24,7 +27,7 @@ public sealed class Menu
         while (true)
         {
             Console.WriteLine();
-            Console.WriteLine("1) Plan  2) Add task  3) Settings  4) Quit");
+            Console.WriteLine("1) Plan  2) Add task  3) Backlog  4) Settings  5) Quit");
             Console.Write("> ");
             string? choice = Console.ReadLine();
 
@@ -33,8 +36,10 @@ public sealed class Menu
             else if (choice == "2")
                 RunAddTask();
             else if (choice == "3")
+                BacklogPrinter.Print(_client.Name, _backlogService.Get());
+            else if (choice == "4")
                 SettingsPrompts.Edit(_settingsService);
-            else if (choice == "4" || choice is null)
+            else if (choice == "5" || choice is null)
                 return;
         }
     }

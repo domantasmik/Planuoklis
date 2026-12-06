@@ -51,7 +51,7 @@ The demo changes the data files. Restore them afterwards with `git checkout data
 3. **Error case.** Choose `2) Add task`: name `A`, 60 min, no deadline, priority Medium, depends on `B`.
    Add task `B`, 60 min, no deadline, priority Medium, depends on `A`. Choose `1) Plan`:
    the plan is refused with `A is part of a circular dependency.` and `B is part of a circular dependency.`
-4. **Settings.** Choose `3) Settings`, change the daily limit or the break, and plan again to see a different result.
+4. **Settings.** Choose `4) Settings`, change the daily limit or the break, and plan again to see a different result.
 5. **Client separation.** Run `dotnet test` and see `ClientIsolationTests`: a repository created for one client
    can only read and write that client's file, refuses to save another client, and rejects ids like `../testClient2`.
 
