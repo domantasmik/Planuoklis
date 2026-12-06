@@ -42,10 +42,12 @@ All sample dates are in the week of **Monday 14 December 2026**.
 
 The demo changes the data files. Restore them afterwards with `git checkout data`.
 
-1. **Main scenario.** Start the app, enter client `testClient1`, choose `1) Plan`, start date `2026-12-14`.
+1. **Main scenario.** Start the app, enter client `testClient1`, choose `1) Plan`, start date `2026-12-14`,
+   last day empty (= 7 days).
    - The report goes to Mon 17:15–20:15 (15-min break after work), gym to the evenings, one per day.
    - `slides` doesn't fit: `blocked by HR9` (it is due Mon 12:00 and only 07:00–09:00 is free before it).
-2. **Other client, other settings.** Restart, enter `testClient2`, plan from `2026-12-14`.
+   - Plan again with last day `2026-12-15`: only two days, so the third gym session is `blocked by HR11`.
+2. **Other client, other settings.** Restart, enter `testClient2`, plan from `2026-12-14`, last day empty.
    - Monday is full at the 4-hour daily limit, so `run` moves to Tuesday (HR8) and the second `run` to Wednesday (HR11).
    - None of testClient1's items appear.
 3. **Error case.** Choose `2) Add task`: name `A`, 60 min, no deadline, priority Medium, depends on `B`.

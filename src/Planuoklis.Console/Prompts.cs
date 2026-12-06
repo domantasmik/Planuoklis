@@ -44,7 +44,25 @@ public static class Prompts
             if (DateTime.TryParseExact(text, "yyyy-MM-dd", null, DateTimeStyles.None, out DateTime date))
                 return date;
 
-            Console.WriteLine("Use the format 2026-10-12.");
+            Console.WriteLine("Use the format 2026-12-14.");
+        }
+    }
+
+    // The last day to plan, included: 2026-12-16 → until Thu 17 Dec 00:00. Empty → 7 days from the start day.
+    public static DateTime AskPlanUntil(DateTime planFrom)
+    {
+        while (true)
+        {
+            Console.Write("Last day (yyyy-MM-dd, empty = 7 days): ");
+            string text = Console.ReadLine() ?? "";
+
+            if (text == "")
+                return planFrom.Date.AddDays(7);
+            if (DateTime.TryParseExact(text, "yyyy-MM-dd", null, DateTimeStyles.None, out DateTime lastDay)
+                && lastDay >= planFrom.Date)
+                return lastDay.AddDays(1);
+
+            Console.WriteLine("Use the format 2026-12-16, not before the start day.");
         }
     }
 

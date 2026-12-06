@@ -44,11 +44,11 @@ public sealed class Menu
         }
     }
 
-    // Plans 7 days from the chosen start and prints the result, or the input problems.
+    // Plans the chosen period and prints the result, or the input problems.
     private void RunPlan()
     {
         DateTime planFrom = Prompts.AskPlanFrom(_settingsService.Get().CellMinutes);
-        DateTime planUntil = planFrom.Date.AddDays(7);
+        DateTime planUntil = Prompts.AskPlanUntil(planFrom);
 
         try
         {
