@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/src/">
+    <Project Path="src/Planuoklis.App/Planuoklis.App.csproj" />
     <Project Path="src/Planuoklis.Scheduler/Planuoklis.Scheduler.csproj" />
   </Folder>
   <Folder Name="/tests/">
