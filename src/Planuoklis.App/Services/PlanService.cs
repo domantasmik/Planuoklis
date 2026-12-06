@@ -24,20 +24,20 @@ public sealed class PlanService
             PlanFrom = planFrom,
             PlanUntil = planUntil,
             Settings = data.Settings,
-            Items = CollectItemsToPlan(data, planFrom, planUntil),
+            Items = CollectItemsToPlan(data),
         };
 
         return _planner.ScheduleWeek(input);
     }
 
-    // Everything the client entered, except one-time fixed items fully outside the period
-    // (e.g. an exam next month when planning this week).
-    private static Item[] CollectItemsToPlan(ClientData data, DateTime planFrom, DateTime planUntil)
+    // Everything the client entered, in one list. Fixed items on other dates (e.g. an exam next month)
+    // need no filtering: the grid has no cells for those dates, so they take no time.
+    private static Item[] CollectItemsToPlan(ClientData data)
     {
         List<Item> items = new List<Item>();
 
         items.AddRange(data.RecurringFixedItems);
-        items.AddRange(data.OneTimeFixedItems.Where(item => item.End > planFrom && item.Start < planUntil));
+        items.AddRange(data.OneTimeFixedItems);
         items.AddRange(data.RecurringFlexibleItems);
         items.AddRange(data.OneTimeFlexibleItems);
 
