@@ -25,8 +25,9 @@ The app reads the clients from `./data`, so it must be started from the reposito
 dotnet test
 ```
 
-17 tests: 14 for the planning module (`tests/Planuoklis.Scheduler.Tests`) and 3 for client data isolation
-(`tests/Planuoklis.App.Tests`).
+18 tests: 14 for the planning module (`tests/Planuoklis.Scheduler.Tests`), and in `tests/Planuoklis.App.Tests`
+3 for client data isolation plus 1 for linked tasks sharing a priority (a high-priority task depending on a
+low-priority one raises it, and both are planned in dependency order).
 
 ## Sample data
 
