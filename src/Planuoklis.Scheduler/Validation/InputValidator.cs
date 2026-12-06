@@ -41,6 +41,9 @@ public static class InputValidator
         foreach (Flexible item in input.Items.OfType<Flexible>())
             if (item.Minutes % Grid.CellMinutes != 0)
                 problems.Add($"{item.Id}: {item.Minutes} min is not a multiple of 15.");
+
+        if (input.Settings.BreakMinutes % Grid.CellMinutes != 0)
+            problems.Add($"Break of {input.Settings.BreakMinutes} min is not a multiple of 15.");
     }
 
     // A task may only depend on other one-time tasks in the input.

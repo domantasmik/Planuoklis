@@ -121,4 +121,10 @@ public sealed class Grid
 
         return minutes;
     }
+
+    // Is the cell starting at this time taken? A time without a cell (e.g. at night) counts as not taken.
+    public bool IsTakenAt(DateTime time)
+    {
+        return _cells.TryGetValue(time, out Item? owner) && owner is not null;
+    }
 }

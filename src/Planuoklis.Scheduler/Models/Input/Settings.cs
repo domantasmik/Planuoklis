@@ -8,4 +8,7 @@ public sealed record Settings
 
     // Most minutes of tasks and habits per day, e.g. 480 = 8 h. Empty = no limit.
     public int? DailyLimitMinutes { get; init; }
+
+    // Free time required before and after every task or habit block, e.g. 15. 0 = no break.
+    public int BreakMinutes { get; init; }
 }
