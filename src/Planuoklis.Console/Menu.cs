@@ -8,11 +8,13 @@ public sealed class Menu
 {
     private readonly Client _client;
     private readonly PlanService _planService;
+    private readonly TaskService _taskService;
 
-    public Menu(Client client, PlanService planService)
+    public Menu(Client client, PlanService planService, TaskService taskService)
     {
         _client = client;
         _planService = planService;
+        _taskService = taskService;
     }
 
     public void Run()
@@ -26,7 +28,9 @@ public sealed class Menu
 
             if (choice == "1")
                 RunPlan();
-            else if (choice == "2" || choice == "3")
+            else if (choice == "2")
+                RunAddTask();
+            else if (choice == "3")
                 Console.WriteLine("Not yet.");
             else if (choice == "4" || choice is null)
                 return;
@@ -50,5 +54,31 @@ public sealed class Menu
             foreach (string problem in error.Problems)
                 Console.WriteLine("  " + problem);
         }
+    }
+
+    // Asks for the task. If linked tasks have another priority, asks before changing them; "n" cancels.
+    private void RunAddTask()
+    {
+        OneTimeFlexible task = TaskPrompts.AskNewTask(_taskService);
+        List<OneTimeFlexible> conflicts = _taskService.PriorityConflicts(task);
+
+        if (conflicts.Count > 0)
+        {
+            Console.WriteLine("Tasks that depend on each other must share a priority.");
+            foreach (OneTimeFlexible conflict in conflicts)
+                Console.WriteLine($"  {conflict.Id} is {conflict.Priority}.");
+            Console.Write($"Change them to {task.Priority} too? (y/n) ");
+
+            if (Console.ReadLine()?.Trim().ToLower() != "y")
+            {
+                Console.WriteLine("Cancelled, nothing saved.");
+                return;
+            }
+        }
+
+        _taskService.Add(task);
+        Console.WriteLine($"Added {task.Id}.");
+        foreach (OneTimeFlexible conflict in conflicts)
+            Console.WriteLine($"  {conflict.Id}: {conflict.Priority} → {task.Priority}");
     }
 }
