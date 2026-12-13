@@ -5,6 +5,7 @@ namespace Planuoklis.Scheduler;
 public sealed class HR10Dependencies : IHardRule
 {
     public string Id => "HR10";
+    public string Description => "must start after the tasks it depends on";
 
     public bool Allows(Flexible item, DateTime start, DateTime end, Grid grid, Settings settings)
     {

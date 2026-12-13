@@ -24,6 +24,7 @@ public class HR6BreakTests
     }
 
     // Work 09:00–17:00, report 120 min. 07:00–09:00 would end right when work starts → placed 17:15–19:15.
+    // Catches: blocks placed right against busy time, with no break.
     [Fact]
     public void Block_keeps_a_break_from_busy_time()
     {
@@ -37,6 +38,7 @@ public class HR6BreakTests
     }
 
     // Busy 08:00–17:00 and 18:00–22:00, task 60 min. The free hours 07–08 and 17–18 leave no room for a break.
+    // Catches: gaps that fit exactly being used when a break is required.
     [Fact]
     public void Block_without_room_for_a_break_is_blocked_by_HR6()
     {

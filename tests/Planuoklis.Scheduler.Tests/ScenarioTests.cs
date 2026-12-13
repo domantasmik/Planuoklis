@@ -8,6 +8,7 @@ public class ScenarioTests
     private static readonly DateTime TuesdayStart = new DateTime(2026, 10, 13, 0, 0, 0);
 
     // Normal: busy 09:00–17:00, task "ataskaita" 120 min → placed Monday 07:00–09:00.
+    // Catches: wrong day hours in the grid, fixed items not taking their time, or not the earliest free time.
     [Fact]
     public void Normal_task_is_placed_before_work()
     {
@@ -42,6 +43,7 @@ public class ScenarioTests
 
     // Conflict: free only 07:00–08:00 and 17:00–18:00. Tasks A, B, C of 60 min each.
     // → A 07:00–08:00, B 17:00–18:00, C doesn't fit because there is no free time left.
+    // Catches: wrong priority order, two tasks in the same time, or a wrong reason (should be no free time, not a rule).
     [Fact]
     public void Overloaded_day_leaves_the_last_task_without_free_time()
     {
@@ -88,6 +90,7 @@ public class ScenarioTests
 
     // Impossible: the whole day is free, task 180 min with deadline Monday 09:00.
     // The earliest it could end is 10:00, after the deadline → not placed, blocked by HR9.
+    // Catches: a deadline being ignored, or blamed as "no free time" while free time exists.
     [Fact]
     public void Task_that_cannot_end_before_its_deadline_is_blocked_by_HR9()
     {
@@ -114,6 +117,7 @@ public class ScenarioTests
     }
 
     // Error: A depends on B and B depends on A → input error "circular dependency", no plan.
+    // Catches: an endless loop on circular dependencies, a half-made plan, or a problem left out of the list.
     [Fact]
     public void Circular_dependency_is_an_input_error_and_no_plan_is_made()
     {

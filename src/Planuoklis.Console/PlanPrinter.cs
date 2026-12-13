@@ -38,6 +38,6 @@ public static class PlanPrinter
         if (unplaced.Cause == UnplacedCause.NoFreeTime)
             return "no free time";
 
-        return "blocked by " + string.Join(", ", unplaced.RuleIds);
+        return string.Join("; ", unplaced.Reasons);
     }
 }

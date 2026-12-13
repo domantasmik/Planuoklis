@@ -18,6 +18,7 @@ public class HR8DailyLimitTests
     }
 
     // Monday and Tuesday planned → A Mon 07:00, B moves to Tue 07:00.
+    // Catches: the daily limit being ignored, or the task getting lost instead of moving to the next day.
     [Fact]
     public void Block_that_would_exceed_the_limit_moves_to_the_next_day()
     {
@@ -33,6 +34,7 @@ public class HR8DailyLimitTests
     }
 
     // Only Monday planned → B has free time but would exceed the limit, blocked by HR8.
+    // Catches: the limit being ignored, or a wrong reason when free time exists.
     [Fact]
     public void Block_that_would_exceed_the_limit_is_blocked_by_HR8()
     {

@@ -5,6 +5,7 @@ namespace Planuoklis.Scheduler;
 public sealed class HR8DailyLimit : IHardRule
 {
     public string Id => "HR8";
+    public string Description => "would go over the daily limit";
 
     public bool Allows(Flexible item, DateTime start, DateTime end, Grid grid, Settings settings)
     {

@@ -22,6 +22,7 @@ public class TaskServiceTests : IDisposable
 
     public void Dispose() => Directory.Delete(_dataFolder, true);
 
+    // Catches: linked tasks keeping different priorities, or the high task placed before the one it depends on.
     [Fact]
     public void High_priority_task_depending_on_a_low_one_raises_it_and_both_fit_in_order()
     {

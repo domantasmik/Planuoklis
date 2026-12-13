@@ -5,6 +5,7 @@ namespace Planuoklis.Scheduler;
 public sealed class HR3Window : IHardRule
 {
     public string Id => "HR3";
+    public string Description => "must be inside its allowed time of day";
 
     public bool Allows(Flexible item, DateTime start, DateTime end, Grid grid, Settings settings)
     {

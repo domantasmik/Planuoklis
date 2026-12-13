@@ -18,7 +18,6 @@ public sealed class Planner
 
         Grid grid = new Grid(input.PlanFrom, input.PlanUntil, input.Settings);
         PlaceFixedItems(grid, input);
-
         Plan plan = new Plan { Grid = grid };
         _algorithm.ScheduleItems(plan, ItemsToPlace(input), input.Settings, _rules);
         return plan;

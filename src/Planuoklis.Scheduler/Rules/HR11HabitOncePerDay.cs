@@ -5,6 +5,7 @@ namespace Planuoklis.Scheduler;
 public sealed class HR11HabitOncePerDay : IHardRule
 {
     public string Id => "HR11";
+    public string Description => "a habit only once per day";
 
     public bool Allows(Flexible item, DateTime start, DateTime end, Grid grid, Settings settings)
     {

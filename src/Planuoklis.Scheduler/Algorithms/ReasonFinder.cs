@@ -33,10 +33,16 @@ public static class ReasonFinder
         if (!anyFreeTime)
             return new Unplaced { Item = item, Cause = UnplacedCause.NoFreeTime };
 
-        HashSet<string> reasons = onlyBlockers.Count > 0 ? onlyBlockers : allBlockers;
+        HashSet<string> blamedIds = onlyBlockers.Count > 0 ? onlyBlockers : allBlockers;
 
         // Same order as the rule list, so the result is always the same.
-        string[] ruleIds = rules.Select(rule => rule.Id).Where(id => reasons.Contains(id)).ToArray();
-        return new Unplaced { Item = item, Cause = UnplacedCause.BlockedByRules, RuleIds = ruleIds };
+        IHardRule[] blamed = rules.Where(rule => blamedIds.Contains(rule.Id)).ToArray();
+        return new Unplaced
+        {
+            Item = item,
+            Cause = UnplacedCause.BlockedByRules,
+            RuleIds = blamed.Select(rule => rule.Id).ToArray(),
+            Reasons = blamed.Select(rule => $"{rule.Id}: {rule.Description}").ToArray()
+        };
     }
 }

@@ -16,6 +16,7 @@ public class HR10DependenciesTests
 
     // "send" has the earlier deadline, so it sorts first, but it depends on "write".
     // → write 07:00–08:00, then send 08:00–08:30.
+    // Catches: the deadline sort winning over dependencies, so "send" would come before "write".
     [Fact]
     public void Task_is_placed_after_the_task_it_depends_on()
     {
@@ -47,6 +48,7 @@ public class HR10DependenciesTests
 
     // "write" needs 16 hours and can't fit in one day. "send" depends on it,
     // so it is blocked by HR10 even though the whole day is free.
+    // Catches: a task placed although the task it depends on never got time.
     [Fact]
     public void Task_whose_dependency_did_not_fit_is_blocked_by_HR10()
     {

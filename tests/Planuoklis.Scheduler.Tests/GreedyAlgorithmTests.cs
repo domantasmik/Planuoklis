@@ -4,6 +4,7 @@ public class GreedyAlgorithmTests
 {
     // Free only 07:00–08:00 and 17:00–18:00. A (High, no deadline) comes first in the input,
     // B (Low, deadline 09:00) second. A deadline beats priority, so B gets 07:00 and both fit.
+    // Catches: sorting by priority before deadline: then A takes 07:00 and B misses its deadline.
     [Fact]
     public void Task_with_a_deadline_is_placed_before_a_higher_priority_task_without_one()
     {

@@ -15,6 +15,7 @@ public class HR3WindowTests
     }
 
     // Free day, gym only 17:00–22:00 → placed at 17:00, not at 07:00.
+    // Catches: the window being ignored: greedy would take the earliest time, 07:00.
     [Fact]
     public void Item_is_placed_inside_its_window()
     {
@@ -35,6 +36,7 @@ public class HR3WindowTests
     }
 
     // Busy 17:00–22:00, task only 17:00–18:00. The morning is free but outside the window → blocked by HR3.
+    // Catches: free time outside the window being used, or a wrong reason.
     [Fact]
     public void Item_whose_window_is_taken_is_blocked_by_HR3()
     {

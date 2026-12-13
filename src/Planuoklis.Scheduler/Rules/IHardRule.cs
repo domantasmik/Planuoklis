@@ -6,5 +6,8 @@ public interface IHardRule
 {
     string Id { get; }
 
+    // What the rule demands, shown when it blocks an item, e.g. "must end by its deadline".
+    string Description { get; }
+
     bool Allows(Flexible item, DateTime start, DateTime end, Grid grid, Settings settings);
 }

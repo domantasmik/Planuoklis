@@ -23,6 +23,7 @@ public class ClientIsolationTests : IDisposable
         Data = new ClientData { OneTimeFlexibleItems = [new OneTimeFlexible { Id = taskId, Minutes = 60 }] },
     };
 
+    // Catches: a repository loading another client's data.
     [Fact]
     public void Anna_reads_only_her_own_data()
     {
@@ -33,6 +34,7 @@ public class ClientIsolationTests : IDisposable
         Assert.Equal("anna-report", task.Id);
     }
 
+    // Catches: one client's repository being able to overwrite another client's file.
     [Fact]
     public void Annas_repository_refuses_to_save_jonas_and_his_data_stays_unchanged()
     {
@@ -44,6 +46,7 @@ public class ClientIsolationTests : IDisposable
         Assert.Equal("jonas-secret", Assert.Single(jonas.Data.OneTimeFlexibleItems).Id);
     }
 
+    // Catches: a client id like "../jonas" reaching another client's file.
     [Fact]
     public void Client_id_cannot_point_at_another_clients_file()
     {

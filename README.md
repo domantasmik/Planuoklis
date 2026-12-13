@@ -45,8 +45,9 @@ The demo changes the data files. Restore them afterwards with `git checkout data
 1. **Main scenario.** Start the app, enter client `testClient1`, choose `1) Plan`, start date `2026-12-14`,
    last day empty (= 7 days).
    - The report goes to Mon 17:15–20:15 (15-min break after work), gym to the evenings, one per day.
-   - `slides` doesn't fit: `blocked by HR9` (it is due Mon 12:00 and only 07:00–09:00 is free before it).
-   - Plan again with last day `2026-12-15`: only two days, so the third gym session is `blocked by HR11`.
+   - `slides` doesn't fit: `HR9: must end by its deadline` (it is due Mon 12:00 and only 07:00–09:00 is free before it).
+   - Plan again with last day `2026-12-15`: only two days, so the third gym session doesn't fit:
+     `HR11: a habit only once per day`.
 2. **Other client, other settings.** Restart, enter `testClient2`, plan from `2026-12-14`, last day empty.
    - Monday is full at the 4-hour daily limit, so `run` moves to Tuesday (HR8) and the second `run` to Wednesday (HR11).
    - None of testClient1's items appear.
@@ -72,7 +73,8 @@ How the planning module works:
 3. Fixed items take their cells.
 4. The greedy algorithm sorts the tasks (deadline first, then priority, dependencies before the tasks that need them)
    and gives each one the earliest free time that every hard rule allows.
-5. An item with no such time is reported: `no free time`, or the hard rules that blocked every free time.
+5. An item with no such time is reported: `no free time`, or the hard rules that blocked every free time,
+   each with its description (e.g. `HR9: must end by its deadline`).
 
 Hard rules:
 

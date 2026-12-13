@@ -5,6 +5,7 @@ namespace Planuoklis.Scheduler;
 public sealed class HR9Deadline : IHardRule
 {
     public string Id => "HR9";
+    public string Description => "must end by its deadline";
 
     public bool Allows(Flexible item, DateTime start, DateTime end, Grid grid, Settings settings)
     {

@@ -8,4 +8,7 @@ public sealed record Unplaced
 
     // The rules to blame, e.g. ["HR9"]. Only filled when Cause = BlockedByRules.
     public string[] RuleIds { get; init; } = [];
+
+    // The same rules in words, e.g. ["HR9: must end by its deadline"].
+    public string[] Reasons { get; init; } = [];
 }

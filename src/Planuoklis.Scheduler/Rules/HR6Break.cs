@@ -6,6 +6,7 @@ namespace Planuoklis.Scheduler;
 public sealed class HR6Break : IHardRule
 {
     public string Id => "HR6";
+    public string Description => "needs a break before and after other blocks";
 
     public bool Allows(Flexible item, DateTime start, DateTime end, Grid grid, Settings settings)
     {
