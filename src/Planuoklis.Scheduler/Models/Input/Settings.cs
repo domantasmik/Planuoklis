@@ -15,4 +15,7 @@ public sealed record Settings
 
     // Free time required before and after every task or habit block, e.g. 15. 0 = no break.
     public int BreakMinutes { get; init; }
+
+    // Latest time a task may end, e.g. 21:00. Empty = no such limit. Habits are not affected.
+    public TimeOnly? NoTasksAfter { get; init; }
 }
