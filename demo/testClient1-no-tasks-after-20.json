@@ -1,0 +1,8 @@
+{
+  "DayStart": "07:00:00",
+  "DayEnd": "22:00:00",
+  "CellMinutes": 15,
+  "DailyLimitMinutes": null,
+  "BreakMinutes": 15,
+  "NoTasksAfter": "20:00:00"
+}

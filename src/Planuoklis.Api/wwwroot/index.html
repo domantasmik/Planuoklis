@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="lt">
+<head>
+<meta charset="utf-8">
+<title>Planuoklis</title>
+<style>
+  body { font-family: system-ui, sans-serif; max-width: 900px; margin: 2rem auto; padding: 0 1rem; }
+  fieldset { margin-bottom: 1rem; }
+  label { margin-right: 1rem; }
+  table { border-collapse: collapse; margin-top: .5rem; }
+  td, th { border: 1px solid #ccc; padding: .25rem .5rem; text-align: left; }
+  textarea { width: 100%; height: 10rem; font-family: monospace; }
+  pre { background: #f4f4f4; padding: .5rem; overflow: auto; max-height: 20rem; }
+  #status { font-weight: bold; }
+</style>
+</head>
+<body>
+<h1>Planuoklis</h1>
+
+<!-- The page keeps the login only in these fields and sends it with every request. The server remembers nothing. -->
+<fieldset>
+  <legend>Prisijungimas</legend>
+  <label>Kliento ID <input id="loginId" value="testClient1"></label>
+  <label>Slaptažodis <input id="password" type="password" value="test1"></label>
+  <label>Kieno duomenys (ID adrese) <input id="urlId" value="testClient1"></label>
+</fieldset>
+
+<p>Atsakymas: <span id="status">-</span></p>
+
+<fieldset>
+  <legend>Planas</legend>
+  <label>Nuo <input id="from" type="date" value="2026-12-14"></label>
+  <label>Paskutinė diena <input id="lastDay" type="date"></label>
+  <button onclick="showPlan()">Sudaryti planą</button>
+  <div id="plan"></div>
+</fieldset>
+
+<fieldset>
+  <legend>Nauja užduotis</legend>
+  <label>Pavadinimas <input id="taskId" value="essay"></label>
+  <label>Minutės <input id="taskMinutes" type="number" value="60" step="15"></label>
+  <label>Terminas <input id="taskDeadline" type="datetime-local"></label>
+  <label>Prioritetas
+    <select id="taskPriority"><option>Low</option><option selected>Medium</option><option>High</option></select>
+  </label>
+  <button onclick="addTask()">Pridėti</button>
+</fieldset>
+
+<fieldset>
+  <legend>Nustatymai</legend>
+  <button onclick="loadSettings()">Įkelti</button>
+  <button onclick="saveSettings()">Išsaugoti</button>
+  <textarea id="settings"></textarea>
+</fieldset>
+
+<fieldset>
+  <legend>Visi įrašai</legend>
+  <button onclick="showBacklog()">Rodyti</button>
+  <pre id="backlog"></pre>
+</fieldset>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// Sends one request as the logged-in client to /clients/{ID in URL}/path and shows the HTTP status.
+async function call(method, path, body) {
+  const login = btoa($("loginId").value + ":" + $("password").value);
+  const response = await fetch(`/clients/${encodeURIComponent($("urlId").value)}${path}`, {
+    method,
+    headers: { "Authorization": "Basic " + login, "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  $("status").textContent = response.status + " " + response.statusText;
+  const text = await response.text();
+  return response.ok && text ? JSON.parse(text) : null;
+}
+
+async function showPlan() {
+  let path = "/plan?from=" + $("from").value;
+  if ($("lastDay").value) path += "&lastDay=" + $("lastDay").value;
+  const plan = await call("GET", path);
+  if (!plan) { $("plan").innerHTML = ""; return; }
+
+  const rows = plan.blocks.map(b => `<tr><td>${b.id}</td><td>${b.start.replace("T", " ")}</td><td>${b.end.replace("T", " ")}</td></tr>`);
+  const missing = plan.notPlaced.map(u => `<li>${u.id}: ${u.reasons.length ? u.reasons.join("; ") : "nėra laisvo laiko"}</li>`);
+  $("plan").innerHTML =
+    `<table><tr><th>Įrašas</th><th>Pradžia</th><th>Pabaiga</th></tr>${rows.join("")}</table>` +
+    `<p>Netilpo:</p><ul>${missing.join("") || "<li>nieko</li>"}</ul>`;
+}
+
+async function addTask() {
+  await call("POST", "/tasks", {
+    Id: $("taskId").value,
+    Minutes: Number($("taskMinutes").value),
+    Priority: $("taskPriority").value,
+    Deadline: $("taskDeadline").value || null,
+  });
+}
+
+async function loadSettings() {
+  const settings = await call("GET", "/settings");
+  $("settings").value = settings ? JSON.stringify(settings, null, 2) : "";
+}
+
+async function saveSettings() {
+  await call("PUT", "/settings", JSON.parse($("settings").value));
+}
+
+async function showBacklog() {
+  const backlog = await call("GET", "/backlog");
+  $("backlog").textContent = backlog ? JSON.stringify(backlog, null, 2) : "";
+}
+</script>
+</body>
+</html>

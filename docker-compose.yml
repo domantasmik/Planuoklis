@@ -1,0 +1,10 @@
+services:
+  api:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      DataFolder: /data              # where the API looks for the clients' files
+      ASPNETCORE_HTTP_PORTS: "8080"  # the port the API listens on inside the container
+    volumes:
+      - ./data:/data                 # the repository's data folder, so changes survive a restart

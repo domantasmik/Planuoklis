@@ -1,6 +1,7 @@
 {
   "Id": "testClient2",
   "Name": "Test client 2",
+  "Password": "test2",
   "Data": {
     "Settings": {
       "DayStart": "08:00:00",
