@@ -194,7 +194,7 @@ Todėl konteinerį galima paleisti iš naujo tarp dviejų užklausų, o du konte
 
 **Kaip pakartoti:**
 
-1. `git log --stat --oneline -- src/Planuoklis.Scheduler/Rules/HR12NoTasksAfter.cs` parodo, kuriuos failus pakeitė taisyklės pakeitimas.
+1. `git log --stat --oneline --full-diff -- src/Planuoklis.Scheduler/Rules/HR12NoTasksAfter.cs` parodo, kuriuos failus pakeitė taisyklės pakeitimas.
 2. `dotnet test` paleidžia visus testus.
 
 **Faktinis rezultatas:**

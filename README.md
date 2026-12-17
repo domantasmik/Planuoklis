@@ -90,7 +90,7 @@ Target: a new hard rule is one new class plus one line in the rule list; no othe
 all earlier tests still pass. Rule HR12 ("a task ends by the no-tasks-after time") was added this way.
 
 1. See which files the rule changed:
-   `git log --stat --oneline -- src/Planuoklis.Scheduler/Rules/HR12NoTasksAfter.cs`
+   `git log --stat --oneline --full-diff -- src/Planuoklis.Scheduler/Rules/HR12NoTasksAfter.cs`
 2. Run every test: `dotnet test`.
 
 The expected result is in section 6 of the architecture document.
