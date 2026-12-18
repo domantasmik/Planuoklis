@@ -23,7 +23,7 @@ From the repository root:
 docker compose up --build
 ```
 
-The API listens on `http://localhost:8080`. Its configuration comes from environment variables set in
+The API listens on `http://localhost:8080`; open that address in a browser for the demo page (login, plan, new task, settings). Its configuration comes from environment variables set in
 [`docker-compose.yml`](docker-compose.yml): `DataFolder` (where the clients' files are) and `ASPNETCORE_HTTP_PORTS`.
 The repository's `data` folder is mounted into the container, so changes are saved there.
 Stop with `Ctrl+C`, then `docker compose down`.

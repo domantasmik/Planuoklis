@@ -6,63 +6,40 @@
     "Settings": {
       "DayStart": "07:00:00",
       "DayEnd": "22:00:00",
-      "CellMinutes": 15,
       "DailyLimitMinutes": null,
-      "BreakMinutes": 15,
-      "NoTasksAfter": null
+      "BreakMinutes": 15
     },
     "RecurringFixedItems": [
       {
-        "Weekdays": [
-          "Monday",
-          "Tuesday",
-          "Wednesday",
-          "Thursday",
-          "Friday"
-        ],
+        "Id": "work",
+        "Weekdays": [ "Monday", "Tuesday", "Wednesday", "Thursday", "Friday" ],
         "StartTime": "09:00:00",
-        "EndTime": "17:00:00",
-        "Id": "work"
+        "EndTime": "17:00:00"
       }
     ],
     "OneTimeFixedItems": [],
     "RecurringFlexibleItems": [
       {
-        "TimesPerWeek": 3,
+        "Id": "gym",
         "Minutes": 60,
+        "TimesPerWeek": 3,
         "Priority": "Medium",
         "WindowStart": "17:00:00",
-        "WindowEnd": "22:00:00",
-        "Id": "gym"
+        "WindowEnd": "22:00:00"
       }
     ],
     "OneTimeFlexibleItems": [
       {
-        "Deadline": "2026-12-18T23:59:00",
-        "DependsOn": [],
+        "Id": "report",
         "Minutes": 180,
         "Priority": "High",
-        "WindowStart": null,
-        "WindowEnd": null,
-        "Id": "report"
+        "Deadline": "2026-12-18T23:59:00"
       },
       {
-        "Deadline": "2026-12-14T12:00:00",
-        "DependsOn": [],
+        "Id": "slides",
         "Minutes": 180,
         "Priority": "Medium",
-        "WindowStart": null,
-        "WindowEnd": null,
-        "Id": "slides"
-      },
-      {
-        "Deadline": null,
-        "DependsOn": [],
-        "Minutes": 60,
-        "Priority": "Medium",
-        "WindowStart": null,
-        "WindowEnd": null,
-        "Id": "essay"
+        "Deadline": "2026-12-14T12:00:00"
       }
     ]
   }

@@ -11,7 +11,7 @@ builder.Services.ConfigureHttpJsonOptions(options =>
     options.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));   // "High" instead of 2
 WebApplication app = builder.Build();
 
-// The demo page: wwwroot/index.html at http://localhost:8080/. It only calls the endpoints below.
+// The web page: wwwroot/index.html at http://localhost:8080/. It only calls the endpoints below.
 app.UseDefaultFiles();
 app.UseStaticFiles();
 
@@ -33,7 +33,7 @@ client.MapGet("/plan", (string clientId, DateOnly from, DateOnly? lastDay) =>
         Plan plan = planService.MakePlan(planFrom, planUntil);
         return Results.Ok(new
         {
-            Blocks = plan.Grid.Blocks().Select(block => new { block.Item.Id, block.Start, block.End }),
+            Blocks = plan.Grid.Blocks().Select(block => new { block.Item.Id, IsFixed = block.Item is Fixed, block.Start, block.End }),
             NotPlaced = plan.NotPlaced.Select(unplaced => new { unplaced.Item.Id, unplaced.Cause, unplaced.Reasons }),
         });
     }

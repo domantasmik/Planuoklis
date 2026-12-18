@@ -1,250 +1,105 @@
-# Planuoklis: architektūros dokumentas (III etapas)
+# Architektūros dokumentas
 
-Planuoklis yra savaitės planuotojas keliems klientams. Klientas yra vienas žmogus su savo darbo erdve: nustatymais, fiksuotais užsiėmimais, užduotimis ir įpročiais. Pagrindinis modulis išdėsto užduotis ir įpročius laisvame laike pagal griežtąsias taisykles, o tai, kas netilpo, pateikia su priežastimi. Sistema veikia kaip REST API „Docker“ konteineryje.
+**Projektas**  Planuoklis: savaitės planuotojas keliems klientams. Sistema išdėsto kliento užduotis ir įpročius laisvame laike pagal griežtąsias taisykles ir parodo, kas netilpo ir kodėl.
 
-## 1. Sistemos sandara
+## Projektavimas galutinėje sistemoje
+
+**Naudotojo veiksmas**  `testClient1` nustatymuose įrašo „Užduotys ne po: 20:00“ ir sudaro planą nuo 2026-12-14. Ataskaita `report`, kuri buvo pirmadienį 17:15–20:15, nebetelpa. Priežastys: `HR6`, `HR9`, `HR12`.
+
+### Sistemos schema
 
 ```mermaid
 flowchart LR
-  K[Klientas<br/>curl arba kita programa] -->|HTTP užklausa<br/>su prisijungimu| F
-  subgraph C[Docker konteineris]
-    F[TenantAuthorizationFilter<br/>kas jungiasi ir ar gali] --> E[API galiniai taškai<br/>Program.cs]
-    E --> S[Paslaugos<br/>PlanService, TaskService,<br/>SettingsService, BacklogService]
-    S --> R[JsonClientRepository<br/>vieno kliento failas]
-    S --> P[Planner]
-    P --> G[GreedyAlgorithm]
-    G --> H[Griežtosios taisyklės<br/>HR3 ... HR12]
-  end
-  R --> D[(data/kliento_id.json<br/>prijungtas aplankas)]
+    N["Naudotojas"] --> S["Puslapis<br/>index.html"]
+    S -->|"GET /clients/testClient1/plan<br/>+ ID ir slaptažodis"| F["TenantAuthorizationFilter"]
+    F --> A["API<br/>Program.cs"]
+    A --> P["PlanService"]
+    P --> R["JsonClientRepository"]
+    R --> D[("data/testClient1.json")]
+    P -->|"ScheduleInput"| M["Planner"]
+    M --> G["GreedyAlgorithm"]
+    G -->|"Allows()"| H["Taisyklės HR3–HR12"]
+    A -->|"blokai ir netilpę"| S
 ```
 
-| Komponentas | Atsakomybė | Kodas |
-|---|---|---|
-| TenantAuthorizationFilter | Kiekvienai užklausai patikrina slaptažodį ir ar adrese nurodytas klientas yra prisijungęs klientas. Jei ne, grąžina 401 arba 403 | [Auth/TenantAuthorizationFilter.cs](src/Planuoklis.Api/Auth/TenantAuthorizationFilter.cs) |
-| API galiniai taškai | HTTP užklausą paverčia paslaugos kvietimu, o rezultatą atsakymu. Logikos neturi | [Program.cs](src/Planuoklis.Api/Program.cs) |
-| Paslaugos | Plano sudarymas, užduoties pridėjimas, nustatymai, įvestų duomenų peržiūra. Kiekviena dirba tik su jai perduota saugykla | [Services/](src/Planuoklis.App/Services/) |
-| JsonClientRepository | Skaito ir rašo vieno kliento failą. Kurį klientą, nustatoma sukuriant, todėl kito kliento failo pasiekti negalima | [JsonClientRepository.cs](src/Planuoklis.App/Storage/JsonClientRepository.cs) |
-| Planner | Patikrina įvestį, sukuria laiko tinklelį, sudeda fiksuotus užsiėmimus ir perduoda likusius algoritmui | [Planner.cs](src/Planuoklis.Scheduler/Planner.cs) |
-| GreedyAlgorithm | Surikiuoja užduotis ir kiekvienai randa ankstyviausią laisvą laiką, kurį leidžia visos taisyklės | [GreedyAlgorithm.cs](src/Planuoklis.Scheduler/Algorithms/GreedyAlgorithm.cs) |
-| Griežtosios taisyklės | Kiekviena atskira klasė atsako, ar blokas gali būti tuo laiku | [Rules/](src/Planuoklis.Scheduler/Rules/) |
+| Komponentas schemoje | Atsakomybė šiame scenarijuje | Vieta galutiniame kode |
+| --- | --- | --- |
+| Puslapis | Siunčia užklausą, parodo savaitės kalendorių ir netilpusius įrašus | [index.html](src/Planuoklis.Api/wwwroot/index.html), `showPlan`, `drawWeek` |
+| TenantAuthorizationFilter | Tikrina slaptažodį ir ar ID adrese yra prisijungęs klientas | [TenantAuthorizationFilter.cs](src/Planuoklis.Api/Auth/TenantAuthorizationFilter.cs), `InvokeAsync` |
+| API | Sukuria šio kliento saugyklą, paslaugą ir planuotoją, grąžina JSON | [Program.cs](src/Planuoklis.Api/Program.cs), `MapGet("/plan")` |
+| PlanService | Įkelia kliento nustatymus ir įrašus į `ScheduleInput` | [PlanService.cs](src/Planuoklis.App/Services/PlanService.cs), `MakePlan` |
+| JsonClientRepository | Skaito tik vieno kliento failą | [JsonClientRepository.cs](src/Planuoklis.App/Storage/JsonClientRepository.cs), `Load` |
+| Planner | Tikrina įvestį, kuria tinklelį, sudeda fiksuotus įrašus | [Planner.cs](src/Planuoklis.Scheduler/Planner.cs), `ScheduleWeek` |
+| GreedyAlgorithm | Kiekvienai užduočiai ieško ankstyviausio laiko, kurį leidžia visos taisyklės | [GreedyAlgorithm.cs](src/Planuoklis.Scheduler/Algorithms/GreedyAlgorithm.cs), `FirstAllowedStart` |
+| HR12NoTasksAfter | Atmeta bloką 17:15–20:15, nes jis baigiasi po 20:00 | [HR12NoTasksAfter.cs](src/Planuoklis.Scheduler/Rules/HR12NoTasksAfter.cs), `Allows` |
 
-**Duomenų kelias.** Įvestis: `GET /clients/testClient1/plan?from=2026-12-14` su prisijungimu `testClient1:test1`.
-
-1. Filtras iškoduoja antraštę `Authorization`, įkelia `data/testClient1.json` ir palygina slaptažodį ([TenantAuthorizationFilter.cs:23](src/Planuoklis.Api/Auth/TenantAuthorizationFilter.cs#L23)). Adrese nurodytas `testClient1` sutampa su prisijungusiu klientu, todėl užklausa leidžiama toliau ([28 eilutė](src/Planuoklis.Api/Auth/TenantAuthorizationFilter.cs#L28)).
-2. Galinis taškas apskaičiuoja laikotarpį nuo 2026-12-14 00:00 iki 2026-12-21 00:00 ir sukuria `PlanService` su šio kliento saugykla ir nauju `Planner` ([Program.cs:21-29](src/Planuoklis.Api/Program.cs#L21-L29)).
-3. `PlanService` įkelia kliento duomenis ir sudeda nustatymus bei visus įrašus į `ScheduleInput` ([PlanService.cs](src/Planuoklis.App/Services/PlanService.cs)).
-4. `Planner` patikrina įvestį, sukuria tinklelį ir pažymi darbą pirmadienį–penktadienį 9:00–17:00 kaip užimtą ([Planner.cs:15-22](src/Planuoklis.Scheduler/Planner.cs#L15-L22)).
-5. `GreedyAlgorithm` deda užduotis eilės tvarka. Kiekvienam laikui klausia visų taisyklių ([GreedyAlgorithm.cs:83](src/Planuoklis.Scheduler/Algorithms/GreedyAlgorithm.cs#L83)). `slides` turi baigtis pirmadienį 12:00, o iki tol laisva tik 7:00–9:00, todėl HR9 jį atmeta.
-6. Rezultatas grąžinamas JSON formatu:
-
-```json
-{
-  "blocks": [
-    { "id": "work",   "start": "2026-12-14T09:00:00", "end": "2026-12-14T17:00:00" },
-    { "id": "report", "start": "2026-12-14T17:15:00", "end": "2026-12-14T20:15:00" },
-    { "id": "gym",    "start": "2026-12-14T20:30:00", "end": "2026-12-14T21:30:00" },
-    ...
-  ],
-  "notPlaced": [
-    { "id": "slides", "cause": "BlockedByRules", "reasons": ["HR9: must end by its deadline"] }
-  ]
-}
-```
-
-## 2. Projektavimo sprendimas naudotojo veiksme
-
-**Veiksmas:** `testClient1` nustato, kad užduotys turi baigtis iki 20:00, ir paprašo plano. Pagrindinis modulis čia veikia kartu su III etape pridėta taisykle HR12 ir kliento nustatymu.
-
-1. `PUT /clients/testClient1/settings` su `"NoTasksAfter": "20:00:00"` per `SettingsService` įrašo nustatymą tik į `data/testClient1.json`.
-2. `GET /clients/testClient1/plan?from=2026-12-14` eina tuo pačiu keliu kaip 1 skyriuje.
-3. Algoritmas klausia visų taisyklių, ar ataskaitą galima dėti pirmadienį 17:15–20:15. HR12 atsako „ne“, nes blokas baigiasi po 20:00:
-
-```csharp
-public sealed class HR12NoTasksAfter : IHardRule
-{
-    public string Id => "HR12";
-    public string Description => "must end by the no-tasks-after time";
-
-    public bool Allows(Flexible item, DateTime start, DateTime end, Grid grid, Settings settings)
-    {
-        if (item is not OneTimeFlexible || settings.NoTasksAfter is null)
-            return true;
-
-        DateTime latestEnd = DateOnly.FromDateTime(start).ToDateTime(settings.NoTasksAfter.Value);
-        return end <= latestEnd;
-    }
-}
-```
-
-4. Darbo dienomis vakare tinkamo laiko nėra, o savaitgalis jau po termino. Ataskaita patenka į netilpusių sąrašą su priežastimis `HR6`, `HR9` ir `HR12`.
-
-**Kodėl taip sudaryta.** Visos taisyklės įgyvendina tą pačią sąsają `IHardRule` ([IHardRule.cs](src/Planuoklis.Scheduler/Rules/IHardRule.cs)), o jų sąrašas yra vienoje vietoje:
-
-```csharp
-public static IHardRule[] All() =>
-[
-    new HR3Window(),
-    new HR6Break(),
-    new HR8DailyLimit(),
-    new HR9Deadline(),
-    new HR10Dependencies(),
-    new HR11HabitOncePerDay(),
-    new HR12NoTasksAfter(),
-];
-```
-
-Algoritmas konkrečių taisyklių nežino. Jis tik klausia kiekvienos:
+**Pasirinkimas ir jo pagrindimas**  Kiekviena taisyklė yra atskira klasė su sąsaja [IHardRule](src/Planuoklis.Scheduler/Rules/IHardRule.cs). Algoritmas taisyklių nežino, tik klausia kiekvienos:
 
 ```csharp
 if (grid.IsFree(start, end) && rules.All(rule => rule.Allows(item, start, end, grid, settings)))
 ```
 
-Tai atvirumo ir uždarumo principas (SOLID „O“): sistemą galima papildyti nauja taisykle nekeičiant algoritmo ir kitų taisyklių. Išspręsta problema: jei visos sąlygos būtų viename algoritmo metode, kiekviena nauja taisyklė keistų jau patikrintą kodą ir galėtų sugadinti kitas taisykles. Tas pats principas taikomas algoritmui: `Planner` gauna `IPlacementAlgorithm` per konstruktorių ([Planner.cs](src/Planuoklis.Scheduler/Planner.cs)), todėl godųjį algoritmą galima pakeisti kitu nekeičiant `Planner`.
+Taisyklių sąrašas yra vienoje vietoje, [HardRules.cs](src/Planuoklis.Scheduler/Rules/HardRules.cs). Tai atvirumo ir uždarumo principas (SOLID „O“): nauja taisyklė pridedama nekeičiant algoritmo ir kitų taisyklių, todėl jų sugadinti negalima.
 
-**Paprastesni sprendimai, kuriuos pasirinkau sąmoningai.** API nenaudoja priklausomybių įterpimo konteinerio ir „ASP.NET“ autentifikavimo sistemos. Kiekvienas galinis taškas pats sukuria saugyklą, paslaugą ir planuotoją ([Program.cs](src/Planuoklis.Api/Program.cs)). Objektų nedaug, o taip iš kodo iškart matyti, kad kiekviena užklausa viską kuria iš naujo ir nieko neperima iš ankstesnės.
+**Nedidelis pakeitimas ir testas**  HR12 dabar netaikoma įpročiams. Kad būtų taikoma, [HR12NoTasksAfter.cs](src/Planuoklis.Scheduler/Rules/HR12NoTasksAfter.cs) pašalinčiau sąlygą `item is not OneTimeFlexible`. Testas [HR12NoTasksAfterTests.cs](tests/Planuoklis.Scheduler.Tests/HR12NoTasksAfterTests.cs): pirmadienis užimtas 7:00–19:30, nustatymas 21:00, įprotis 120 min. Dabar jis dedamas pirmadienį 19:30, po pakeitimo turi būti antradienį 7:00.
 
-**Kur atlikčiau pakeitimą ir ką patikrinčiau testu.**
+## Pagrindinis kokybės atributas
 
-| Pakeitimas | Kur | Testas |
-|---|---|---|
-| HR12 taikoma ir įpročiams | [HR12NoTasksAfter.cs](src/Planuoklis.Scheduler/Rules/HR12NoTasksAfter.cs): pašalinti sąlygą `item is not OneTimeFlexible` | [HR12NoTasksAfterTests.cs](tests/Planuoklis.Scheduler.Tests/HR12NoTasksAfterTests.cs): įprotis su nustatymu 21:00 persikelia iš pirmadienio 19:30 į antradienį 7:00 |
-| Nauja taisyklė, pvz., „įpročiai ne savaitgaliais“ | Nauja klasė `HR13...` aplanke `Rules` ir viena eilutė `HardRules.All()` | Naujas testų failas: įprotis, kuriam laisvas tik šeštadienis, netelpa ir nurodoma `HR13`. Visi ankstesni testai praeina |
+**Atributas ir įgyvendintas sprendimas**  Palaikomumas: naują taisyklę galima pridėti nekeičiant esamų. Sprendimas: sąsaja `IHardRule` ir sąrašas `HardRules.All()`.
 
-## 3. Prisijungimas ir klientų atskyrimas
+**Pakartojamas bandymas**  Taisyklė HR12 pridėta atskiru pakeitimu `2f38546`. Iš repozitorijos šaknies:
 
-**Modelis.** Klientas yra vienintelis naudotojo objektas:
+1. `git log --stat --oneline --full-diff -- src/Planuoklis.Scheduler/Rules/HR12NoTasksAfter.cs`
+2. `dotnet test`
 
-```csharp
-public sealed record Client
-{
-    public required string Id { get; init; }        // "testClient1", taip pat failo vardas
-    public required string Name { get; init; }
-    public string Password { get; init; } = "";      // demonstracijai laikomas atviru tekstu
-    public required ClientData Data { get; init; }  // nustatymai ir visi įrašai
-}
-```
+| Sėkmės kriterijus | Faktinis rezultatas | Išvada ir įrodymas |
+| --- | --- | --- |
+| Nauja taisyklė = nauja klasė, testai ir viena eilutė sąraše; kitos taisyklės ir planavimo kodas nekeičiami | Pakeisti 4 failai: naujas `HR12NoTasksAfter.cs`, nauji testai, `HardRules.cs` +1 eil., `Settings.cs` +3 eil. (naujas nustatymas) | Pasiekta. 1 komandos išvestis |
+| Visi ankstesni testai praeina | 18 ankstesnių ir 3 nauji testai praėjo | Pasiekta. 2 komandos išvestis |
 
-**Kaip serveris tikrina teises.** Kiekviena užklausa siunčia antraštę `Authorization: Basic base64(id:slaptažodis)`. Filtras, kuris taikomas visiems adresams `/clients/{clientId}/...`, atlieka dvi patikras:
+## SaaS veikimas ir paleidimas
 
-```csharp
-string? loggedInId = LoggedInClientId(request.Headers.Authorization.ToString());
-if (loggedInId is null)
-    return Results.Unauthorized();                                   // 401: nėra prisijungimo arba blogas slaptažodis
+**Prisijungimas ir klientų izoliacija**  Kiekviena užklausa siunčia ID ir slaptažodį (HTTP Basic). [TenantAuthorizationFilter.cs](src/Planuoklis.Api/Auth/TenantAuthorizationFilter.cs) grąžina `401`, jei slaptažodis neteisingas, ir `403`, jei ID adrese nėra prisijungęs klientas. `testClient1` skaitant ir keičiant `/clients/testClient2/...` gautas `403`, `testClient2` duomenys nepakito. Testas: `Anna_cannot_read_or_change_jonas_by_changing_the_id_in_the_url` ([TenantApiTests.cs](tests/Planuoklis.Api.Tests/TenantApiTests.cs)).
 
-string requestedId = (string)request.RouteValues["clientId"]!;
-if (requestedId != loggedInId)
-    return Results.StatusCode(StatusCodes.Status403Forbidden);       // 403: adrese kito kliento ID
-```
+**Rolės**  Rolių nėra: vienas klientas yra vienas žmogus. Veiksmas leidžiamas arba draudžiamas pagal klientą: `POST /clients/testClient1/tasks` su `testClient1` prisijungimu grąžina `201`, su `testClient2` prisijungimu `403`.
 
-Tad pakeitus ID adrese, pvz., `testClient1` prisijungus ir kreipiantis į `/clients/testClient2/backlog`, gaunamas 403. Antroji apsauga yra saugykla: ji sukuriama vienam klientui, atmeta ID su ženklais `../` ir atsisako įrašyti kitą klientą ([JsonClientRepository.cs](src/Planuoklis.App/Storage/JsonClientRepository.cs)).
-
-**Rolės.** Atskirų rolių sistemoje nėra. Vienas klientas yra vienas žmogus, todėl jo darbo erdvėje nėra kitų žmonių, kuriems reikėtų kitokių teisių. Leidžiamas ir draudžiamas veiksmas parodomas pagal klientą: užduoties pridėjimą ir nustatymų keitimą serveris leidžia savo darbo erdvėje ir draudžia kito kliento darbo erdvėje.
-
-**Patikrinimas:** [TenantApiTests.cs](tests/Planuoklis.Api.Tests/TenantApiTests.cs) paleidžia tikrą API atmintyje:
-
-| Testas | Rezultatas |
-|---|---|
-| `Anna_reads_her_own_backlog` | 200 |
-| `Wrong_password_or_no_login_gives_401` | 401 |
-| `Anna_cannot_read_or_change_jonas_by_changing_the_id_in_the_url` | 403 skaitant ir pridedant užduotį; Jono duomenys nepakito |
-| `Annas_setting_changes_only_her_plan` | žr. 4 skyrių |
-
-## 4. Vieno kliento nustatymas
-
-Abiejų klientų planas nuo 2026-12-14 prieš ir po to, kai `testClient1` nustato `NoTasksAfter = 20:00`:
+**Kliento konfigūracija**  `testClient1` nustatymas „Užduotys ne po“ pakeistas į 20:00. Planas nuo 2026-12-14:
 
 | | testClient1 | testClient2 |
-|---|---|---|
-| Prieš | `report` pirmadienį 17:15–20:15; netilpo `slides` (HR9) | `studyMath` Pr 8:00–10:00, `studyPhysics` Pr 14:00–16:00, `run` An ir Tr 8:00; netilpusių nėra |
-| Po | `report` netilpo (HR6, HR9, HR12); `gym` persikėlė į pirmadienį 17:15; netilpo ir `slides` (HR9) | tas pats planas |
+| --- | --- | --- |
+| Prieš | `report` Pr 17:15–20:15 | `studyMath` Pr 8:00, `studyPhysics` Pr 14:00, `run` An ir Tr 8:00 |
+| Po | `report` netilpo (HR6, HR9, HR12) | nepakito |
 
-Tas pats patikrinama automatiškai teste `Annas_setting_changes_only_her_plan`: Anos užduotis persikelia iš pirmadienio 19:30 į antradienio 7:00, o Jono lieka pirmadienį 19:30.
+Testas: `Annas_setting_changes_only_her_plan` ([TenantApiTests.cs](tests/Planuoklis.Api.Tests/TenantApiTests.cs)).
 
-## 5. Konteineriai ir API be būsenos
+**API užklausa**  `GET /clients/testClient1/plan?from=2026-12-14` prisijungimą ima iš savo antraštės, datas iš adreso, nustatymus ir įrašus iš `data/testClient1.json`. Saugykla, paslauga ir planuotojas sukuriami kiekvienai užklausai, sesijų ir statinių duomenų nėra. Todėl užklausą gali aptarnauti bet kuris procesas su tuo pačiu duomenų aplanku.
 
-Paleidimas viena komanda iš repozitorijos šaknies: `docker compose up --build`. [Dockerfile](Dockerfile) sukompiliuoja API su .NET SDK atvaizdu ir paleidžia jį su „ASP.NET“ vykdymo aplinka. Konfigūracija ateina iš aplinkos kintamųjų, nurodytų [docker-compose.yml](docker-compose.yml):
+**Vietinis paleidimas**  Reikia įjungto „Docker Desktop“ ([README](README.md), „Tools“). Komanda: `docker compose up --build`. [docker-compose.yml](docker-compose.yml) nustato aplinkos kintamuosius `DataFolder` ir `ASPNETCORE_HTTP_PORTS`; API skaito `app.Configuration["DataFolder"]` ([Program.cs](src/Planuoklis.Api/Program.cs)).
 
-```yaml
-environment:
-  DataFolder: /data              # kur API ieško klientų failų
-  ASPNETCORE_HTTP_PORTS: "8080"  # prievadas konteinerio viduje
-volumes:
-  - ./data:/data
-```
+## Architektūros dokumentas ir AI
 
-API kintamąjį perskaito per „ASP.NET“ konfigūraciją, kuri apima aplinkos kintamuosius: `app.Configuration["DataFolder"]` ([Program.cs:15](src/Planuoklis.Api/Program.cs#L15)).
+### Kas pasikeitė nuo I etapo ir kodėl
 
-**Kodėl užklausai nereikia ankstesnės užklausos būsenos.** Pavyzdys: `GET /clients/testClient1/plan?from=2026-12-14`.
+**Pradinis projektas**  [projektavimo-dokumentas.md](projektavimo-dokumentas.md), 5 ir 7 skyriai.
 
-- Prisijungimas tikrinamas iš šios užklausos antraštės pagal kliento failą. Sesijų ir slapukų nėra.
-- Saugykla, paslauga ir planuotojas sukuriami šiai užklausai ir po atsakymo išmetami. Statinių laukų su duomenimis nėra.
-- Visa būsena yra failuose `data/*.json`. Plano rezultatas neišsaugomas, todėl kiekvienas `GET plan` sudaromas iš naujo iš to, kas faile.
+| I etapo planas | Galutinis sprendimas | Pakeitimo priežastis ir pasekmė |
+| --- | --- | --- |
+| TypeScript, Fastify, React | C#, .NET 10, „ASP.NET Core“ | C# skaitau geriau, todėl galėjau atidžiau peržiūrėti AI sugeneruotą kodą |
+| SQLite su darbo erdvės ID | Vienas JSON failas kiekvienam klientui | Paprasčiau, nereikia duomenų bazės. Saugykla sukuriama vienam failui, todėl kito kliento duomenų nepasiekia |
+| Taisyklių nustatymai viename duomenų bazės lauke | Laukas `Settings` klasėje | JSON neturi schemos, todėl naujam nustatymui nereikia keisti saugyklos |
+| Sąsaja su kalendoriumi, užduočių sąrašu ir pokalbiu | Puslapis su savaitės kalendoriumi, įrašų sąrašu ir nustatymais, be pokalbio | Pokalbiui reikėjo AI (žr. kitą eilutę) |
+| AI pokalbis per AWS „Bedrock“ | Neįgyvendinta | Baigėsi AWS kreditai |
+| Kokybės bandyme keisti lanksčių tikslų tvarką | Keičiamas HR12 nustatymas | Lanksčių tikslų tvarka neįgyvendinta. Atributas ir tikslas nepakeisti |
 
-Todėl konteinerį galima paleisti iš naujo tarp dviejų užklausų, o du konteineriai su tuo pačiu duomenų aplanku atsakytų vienodai.
+### AI panaudojimas
 
-## 6. Kokybės atributas: palaikomumas
+| Įrankis ir užduotis | Kas sugeneruota ir panaudota | Ką atmetėte ar perrašėte ir kodėl | Kaip patikrinote |
+| --- | --- | --- | --- |
+| Claude Code: planavimo modulis | Tinklelis, taisyklės, algoritmas | Atmečiau antrą plano kopiją šalia tinklelio ir persidengimo tikrinimą: tinklelio langelis arba laisvas, arba užimtas | Testai su ranka apskaičiuotais rezultatais |
+| Claude Code: taisyklės | Taisyklių klasės ir testai | Pašalinau taisykles „nepersidengia“ ir „dienos valandose“: tai užtikrina tinklelis | Kiekvienos taisyklės testai |
+| Claude Code: užduočių įvedimas | Paslaugos ir konsolė | Susietos užduotys turi vieną prioritetą; užduočiai su terminu prioriteto neklausiama; logika perkelta iš konsolės į paslaugas | `TaskServiceTests` |
+| Claude Code: III etapas | API, prisijungimas, „Docker“, puslapis, šio dokumento juodraštis | Atmečiau atskirą naudotoją su rolėmis: užtenka slaptažodžio kliento įraše | 25 testai ir demonstracija konteineryje |
 
-**Atributas ir tikslas (nepakeisti nuo I etapo):** naują planavimo taisyklę turi būti galima pridėti nekeičiant esamų.
+Kiekvieną failą peržiūrėjau prieš įkeldamas.
 
-**Sąlygos:** pridedama taisyklė „užduotys nededamos po nustatyto laiko“, laikas nurodomas kliento nustatymuose. Taisyklė pridėta atskiru „git“ pakeitimu (commit), į kurį nepateko joks kitas darbas.
-
-**Sėkmės kriterijus:** naujai taisyklei pakanka vienos naujos klasės su testais ir vienos eilutės taisyklių sąraše. Kitos taisyklės ir planavimo kodas (`Planner`, `GreedyAlgorithm`, `ReasonFinder`) nesikeičia, o visi ankstesni testai praeina.
-
-**Sprendimas:** sąsaja `IHardRule` ir sąrašas `HardRules.All()` (2 skyrius).
-
-**Kaip pakartoti:**
-
-1. `git log --stat --oneline --full-diff -- src/Planuoklis.Scheduler/Rules/HR12NoTasksAfter.cs` parodo, kuriuos failus pakeitė taisyklės pakeitimas.
-2. `dotnet test` paleidžia visus testus.
-
-**Faktinis rezultatas:**
-
-| Failas | Pakeitimas |
-|---|---|
-| `src/Planuoklis.Scheduler/Rules/HR12NoTasksAfter.cs` | naujas, 18 eilučių |
-| `tests/Planuoklis.Scheduler.Tests/HR12NoTasksAfterTests.cs` | naujas, 3 testai |
-| `src/Planuoklis.Scheduler/Rules/HardRules.cs` | +1 eilutė |
-| `src/Planuoklis.Scheduler/Models/Input/Settings.cs` | +3 eilutės: naujas nustatymas `NoTasksAfter` |
-| Kitos taisyklės, `Planner`, `GreedyAlgorithm`, `ReasonFinder` | nepakeisti |
-
-Visi 18 ankstesnių testų praėjo nepakeisti, kartu su 3 naujais iš viso 21.
-
-**Palyginimas su tikslu:** tikslas pasiektas. Vienintelis pakeitimas už taisyklės ribų yra naujas laukas `Settings` klasėje. Tai nustatymų duomenys, ne kitos taisyklės ar planavimo logika. I etape bijojau, kad naujas nustatymas pareikalaus keisti duomenų bazės struktūrą. Nustatymai saugomi JSON faile, todėl naujas laukas nereikalauja jokio perkėlimo: senuose failuose jo nėra ir jis perskaitomas kaip tuščias, o tada taisyklė nieko neriboja.
-
-**Kas pakeista nuo I etapo plano:** I etape planavau dar patikrinti, kad pakeitus lanksčių tikslų tvarką planas pasikeičia be kodo pakeitimų. Toks nustatymas nebuvo įgyvendintas, todėl kliento nustatymo poveikis tikrinamas su HR12 nustatymu (4 skyrius).
-
-## 7. Kas pasikeitė nuo I etapo ir kodėl
-
-| I etapo planas | Galutinis sprendimas | Priežastis | Pasekmė |
-|---|---|---|---|
-| TypeScript, Fastify, React, Vitest | C#, .NET 10, „ASP.NET Core“, xUnit | [ĮRAŠYK priežastį] | Planavimo modulis atskiras projektas be priklausomybių, kaip ir planuota |
-| SQLite su darbo erdvės ID kiekvienoje lentelėje | Vienas JSON failas kiekvienam klientui | Paprasčiausias būdas be duomenų bazės serverio; saugykla sukuriama vienam failui, todėl kito kliento duomenų užklausa net negali pasiekti | Netinka daugeliui vienu metu rašančių naudotojų; to kursiniame darbe nereikia |
-| Kiekvienos taisyklės nustatymai viename duomenų bazės lauke | Įprastas laukas `Settings` klasėje | JSON neturi fiksuotos struktūros, todėl I etape aprašyta rizika neliko | Nauja taisyklė prideda vieną lauką (6 skyrius) |
-| Naudotojo sąsaja su kalendoriumi | REST API ir II etapo konsolė | [ĮRAŠYK priežastį] | Demonstracija vykdoma `curl.exe` užklausomis |
-| AI pokalbis per AWS Bedrock | Neįgyvendinta | [ĮRAŠYK priežastį] | Užduotys įvedamos per API arba konsolę |
-| Prisijungimas į darbo erdvę | Kiekvienoje užklausoje ID ir slaptažodis (HTTP Basic), rolių nėra | Serveris nelaiko sesijų, o vienam žmogui rolių nereikia | Slaptažodis siunčiamas kiekvienoje užklausoje, todėl realiai naudojant reikėtų HTTPS |
-
-**Kas pasitvirtino.** I etape planavau, kad planavimo modulis nesikreips į saugyklą ir AI. Taip ir liko: projektas `Planuoklis.Scheduler` neturi nuorodų į kitus projektus, o API ir konsolė naudoja tą patį modulį be pakeitimų. Taip pat pasitvirtino I etape nurodyta rizika „ar visas taisykles pavyks tikrinti vienodu būdu“: visos septynios taisyklės, net HR8 ir HR11, kurioms reikia visos dienos plano, įgyvendintos per tą pačią sąsają. Tuo įsitikinau pridėdamas HR12 (6 skyrius).
-
-## 8. AI panaudojimas
-
-**Priemonė:** Claude Code („Anthropic“) „VS Code“ aplinkoje.
-
-**Ką panaudojau:** kodo juodraščius visuose projektuose (planavimo modulis, paslaugos, API, konteinerių konfigūracija), testus, README ir šio dokumento juodraštį.
-
-**Ką atmečiau arba perrašiau ir kodėl:**
-
-| Ką pasiūlė AI | Kodėl atmečiau | Kas liko |
-|---|---|---|
-| Du objektai: plano rezultatas ir atskiras „iki šiol sudarytas planas“; atskiras padėtų blokų sąrašas šalia tinklelio | Planas pats yra tinklelis, antra kopija nereikalinga | Vienas `Grid` objektas |
-| Laiko intervalų sąrašai su persidengimo tikrinimu ir taisyklė „blokai nepersidengia“ | Tinklelyje langelis arba laisvas, arba užimtas, todėl persidengimas neįmanomas | Tinklelis su langeliais, be persidengimo taisyklės |
-| Taisyklės „dienos valandose“ ir „ne praeityje“ | Struktūra tai jau užtikrina: langelių už dienos valandų ir prieš plano pradžią nėra | Taisyklės pašalintos |
-| Pagalbinės klasės `PlacePartInside`, `FixedExpander`, atskiras praleistų terminų sąrašas, loginis laukas kiekvienai taisyklei | Nereikalingi tarpiniai objektai | Kiekvienas netilpęs įrašas turi priežasčių sąrašą |
-| Įspėjimų sąrašas ir datų filtras `PlanService` | Nereikalinga: kitų datų įrašai tinklelyje neužima vietos | Pašalinta |
-| Didelio prioriteto užduotis gali priklausyti nuo mažo prioriteto užduoties | Prasmės požiūriu tai neįmanoma | Susietos užduotys turi vieną prioritetą, prieš keičiant naudotojo klausiama |
-| Užduočiai su terminu klausiama prioriteto | Terminas reiškia didžiausią prioritetą | Prioriteto nebeklausiama |
-| Logika konsolėje | Konsolė tik klausia ir spausdina | Logika perkelta į paslaugas |
-
-**Kaip tikrinau:** testų laukiamus rezultatus apskaičiavau pats ranka (pvz., kad Anos užduotis persikels į antradienį 7:00). Kiekvieną failą peržiūrėjau prieš įkeldamas ir priėmiau tik kodą, kurį galiu paaiškinti. Galutinį variantą patikrinau paleidęs visus 25 testus ir README demonstracijos užklausas veikiančiam konteineriui.
-
-**AI pačioje sistemoje:** nėra. I etape planuotas AI pokalbis neįgyvendintas (7 skyrius).
+**AI kaip sistemos funkcija**  Nėra.
