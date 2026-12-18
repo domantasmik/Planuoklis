@@ -1,41 +1,31 @@
 using System.Text;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.Filters;
 using Planuoklis.App;
 
 namespace Planuoklis.Api;
 
-// Runs before every action of ClientController (see the [TypeFilter] on it).
+// Every controller method calls IsLoggedIn, then CanAccess, before doing anything.
 // 1) Who is asking: the client id and password from the Authorization header ("Basic " + base64("id:password")).
 // 2) May they: only if the {clientId} in the URL is that same client. Changing the id in the URL gives 403.
-// Setting context.Result stops the request: the controller action never runs.
 // Nothing is remembered between requests: the header is checked against the client's file every time.
-public sealed class TenantAuthorizationFilter : IAuthorizationFilter
+public sealed class AuthService
 {
     private readonly string _dataFolder;
 
-    public TenantAuthorizationFilter(IConfiguration configuration)
+    public AuthService(string dataFolder)
     {
-        _dataFolder = configuration["DataFolder"]!;
+        _dataFolder = dataFolder;
     }
 
-    public void OnAuthorization(AuthorizationFilterContext context)
-    {
-        string? loggedInId = LoggedInClientId(context.HttpContext.Request.Headers.Authorization.ToString());
-        if (loggedInId is null)
-        {
-            context.Result = new UnauthorizedResult();                              // 401
-            return;
-        }
+    // Who are you: true if the header holds an existing client id with its correct password. False → 401.
+    public bool IsLoggedIn(HttpRequest request) => LoggedInClientId(request) is not null;
 
-        string requestedId = (string)context.RouteData.Values["clientId"]!;
-        if (requestedId != loggedInId)
-            context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);  // 403
-    }
+    // Can you touch this: true if the {clientId} in the URL is the logged-in client. False → 403.
+    public bool CanAccess(HttpRequest request, string clientId) => LoggedInClientId(request) == clientId;
 
     // "Basic dGVzdENsaWVudDE6dGVzdDE=" → "testClient1" if that client exists and the password matches, else null.
-    private string? LoggedInClientId(string header)
+    private string? LoggedInClientId(HttpRequest request)
     {
+        string header = request.Headers.Authorization.ToString();
         if (!header.StartsWith("Basic "))
             return null;
 

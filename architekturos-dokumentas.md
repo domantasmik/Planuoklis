@@ -11,8 +11,8 @@
 ```mermaid
 flowchart LR
     N["Naudotojas"] --> S["Puslapis<br/>index.html"]
-    S -->|"GET /clients/testClient1/plan<br/>+ ID ir slaptažodis"| F["TenantAuthorizationFilter"]
-    F --> A["ClientController"]
+    S -->|"GET /clients/testClient1/plan<br/>+ ID ir slaptažodis"| A["ClientController"]
+    A -->|"IsLoggedIn(), CanAccess()"| F["AuthService"]
     A --> P["PlanService"]
     P --> R["JsonClientRepository"]
     R --> D[("data/testClient1.json")]
@@ -25,7 +25,7 @@ flowchart LR
 | Komponentas schemoje | Atsakomybė šiame scenarijuje | Vieta galutiniame kode |
 | --- | --- | --- |
 | Puslapis | Siunčia užklausą, parodo savaitės kalendorių ir netilpusius įrašus | [index.html](src/Planuoklis.Api/wwwroot/index.html), `showPlan`, `drawWeek` |
-| TenantAuthorizationFilter | Tikrina slaptažodį ir ar ID adrese yra prisijungęs klientas | [TenantAuthorizationFilter.cs](src/Planuoklis.Api/Auth/TenantAuthorizationFilter.cs), `OnAuthorization` |
+| AuthService | Kiekvieno controllerio metodo pradžioje tikrina slaptažodį ir ar ID adrese yra prisijungęs klientas | [AuthService.cs](src/Planuoklis.Api/Auth/AuthService.cs), `IsLoggedIn`, `CanAccess` |
 | ClientController | Sukuria šio kliento saugyklą, paslaugą ir planuotoją, grąžina JSON | [ClientController.cs](src/Planuoklis.Api/Controllers/ClientController.cs), `Plan` |
 | PlanService | Įkelia kliento nustatymus ir įrašus į `ScheduleInput` | [PlanService.cs](src/Planuoklis.App/Services/PlanService.cs), `MakePlan` |
 | JsonClientRepository | Skaito tik vieno kliento failą | [JsonClientRepository.cs](src/Planuoklis.App/Storage/JsonClientRepository.cs), `Load` |
@@ -59,7 +59,7 @@ Taisyklių sąrašas yra vienoje vietoje, [HardRules.cs](src/Planuoklis.Schedule
 
 ## SaaS veikimas ir paleidimas
 
-**Prisijungimas ir klientų izoliacija**  Kiekviena užklausa siunčia ID ir slaptažodį (HTTP Basic). [TenantAuthorizationFilter.cs](src/Planuoklis.Api/Auth/TenantAuthorizationFilter.cs) grąžina `401`, jei slaptažodis neteisingas, ir `403`, jei ID adrese nėra prisijungęs klientas. `testClient1` skaitant ir keičiant `/clients/testClient2/...` gautas `403`, `testClient2` duomenys nepakito. Testas: `Anna_cannot_read_or_change_jonas_by_changing_the_id_in_the_url` ([TenantApiTests.cs](tests/Planuoklis.Api.Tests/TenantApiTests.cs)).
+**Prisijungimas ir klientų izoliacija**  Kiekviena užklausa siunčia ID ir slaptažodį (HTTP Basic). Kiekvienas `ClientController` metodas pirmiausia kviečia [AuthService.cs](src/Planuoklis.Api/Auth/AuthService.cs): `IsLoggedIn` netenkinus grąžinamas `401` (blogas slaptažodis), `CanAccess` netenkinus `403` (ID adrese nėra prisijungęs klientas). `testClient1` skaitant ir keičiant `/clients/testClient2/...` gautas `403`, `testClient2` duomenys nepakito. Testas: `Anna_cannot_read_or_change_jonas_by_changing_the_id_in_the_url` ([TenantApiTests.cs](tests/Planuoklis.Api.Tests/TenantApiTests.cs)).
 
 **Rolės**  Rolių nėra: vienas klientas yra vienas žmogus. Veiksmas leidžiamas arba draudžiamas pagal klientą: `POST /clients/testClient1/tasks` su `testClient1` prisijungimu grąžina `201`, su `testClient2` prisijungimu `403`.
 
@@ -74,7 +74,7 @@ Testas: `Annas_setting_changes_only_her_plan` ([TenantApiTests.cs](tests/Planuok
 
 **API užklausa**  `GET /clients/testClient1/plan?from=2026-12-14` prisijungimą ima iš savo antraštės, datas iš adreso, nustatymus ir įrašus iš `data/testClient1.json`. Saugykla, paslauga ir planuotojas sukuriami kiekvienai užklausai, sesijų ir statinių duomenų nėra. Todėl užklausą gali aptarnauti bet kuris procesas su tuo pačiu duomenų aplanku.
 
-**Vietinis paleidimas**  Reikia įjungto „Docker Desktop“ ([README](README.md), „Tools“). Komanda: `docker compose up --build`. [docker-compose.yml](docker-compose.yml) nustato aplinkos kintamuosius `DataFolder` ir `ASPNETCORE_HTTP_PORTS`; numatytoji reikšmė yra [appsettings.json](src/Planuoklis.Api/appsettings.json), o aplinkos kintamasis ją pakeičia. Ją skaito `ClientController` ir `TenantAuthorizationFilter` per `IConfiguration`.
+**Vietinis paleidimas**  Reikia įjungto „Docker Desktop“ ([README](README.md), „Tools“). Komanda: `docker compose up --build`. [docker-compose.yml](docker-compose.yml) nustato aplinkos kintamuosius `DataFolder` ir `ASPNETCORE_HTTP_PORTS`; numatytoji reikšmė yra [appsettings.json](src/Planuoklis.Api/appsettings.json), o aplinkos kintamasis ją pakeičia. Ją skaito `ClientController` per `IConfiguration`.
 
 ## Architektūros dokumentas ir AI
 

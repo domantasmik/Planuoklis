@@ -101,7 +101,7 @@ The expected result is in section 6 of the architecture document.
 |---|---|
 | `src/Planuoklis.Scheduler` | The planning module. No dependencies on storage, HTTP or other projects. |
 | `src/Planuoklis.App` | Services (plan, add task, settings, backlog) and storage behind `IClientRepository` (one JSON file per client). |
-| `src/Planuoklis.Api` | The REST API: login and client check (`Auth/TenantAuthorizationFilter.cs`), then calls the services. |
+| `src/Planuoklis.Api` | The REST API: login and client check (`Auth/AuthService.cs`, called first in every controller method), then calls the services. |
 | `src/Planuoklis.Console` | The Part 2 console menu. Only asks and prints. |
 
 Hard rules:
