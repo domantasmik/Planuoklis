@@ -1,34 +1,36 @@
 using System.Text;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.Filters;
 using Planuoklis.App;
 
 namespace Planuoklis.Api;
 
-// Runs before every /clients/{clientId}/... endpoint.
+// Runs before every action of ClientController (see the [TypeFilter] on it).
 // 1) Who is asking: the client id and password from the Authorization header ("Basic " + base64("id:password")).
 // 2) May they: only if the {clientId} in the URL is that same client. Changing the id in the URL gives 403.
+// Setting context.Result stops the request: the controller action never runs.
 // Nothing is remembered between requests: the header is checked against the client's file every time.
-public sealed class TenantAuthorizationFilter : IEndpointFilter
+public sealed class TenantAuthorizationFilter : IAuthorizationFilter
 {
     private readonly string _dataFolder;
 
-    public TenantAuthorizationFilter(string dataFolder)
+    public TenantAuthorizationFilter(IConfiguration configuration)
     {
-        _dataFolder = dataFolder;
+        _dataFolder = configuration["DataFolder"]!;
     }
 
-    public async ValueTask<object?> InvokeAsync(EndpointFilterInvocationContext context, EndpointFilterDelegate next)
+    public void OnAuthorization(AuthorizationFilterContext context)
     {
-        HttpRequest request = context.HttpContext.Request;
-
-        string? loggedInId = LoggedInClientId(request.Headers.Authorization.ToString());
+        string? loggedInId = LoggedInClientId(context.HttpContext.Request.Headers.Authorization.ToString());
         if (loggedInId is null)
-            return Results.Unauthorized();
+        {
+            context.Result = new UnauthorizedResult();                              // 401
+            return;
+        }
 
-        string requestedId = (string)request.RouteValues["clientId"]!;
+        string requestedId = (string)context.RouteData.Values["clientId"]!;
         if (requestedId != loggedInId)
-            return Results.StatusCode(StatusCodes.Status403Forbidden);
-
-        return await next(context);
+            context.Result = new StatusCodeResult(StatusCodes.Status403Forbidden);  // 403
     }
 
     // "Basic dGVzdENsaWVudDE6dGVzdDE=" → "testClient1" if that client exists and the password matches, else null.

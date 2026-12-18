@@ -12,7 +12,7 @@
 flowchart LR
     N["Naudotojas"] --> S["Puslapis<br/>index.html"]
     S -->|"GET /clients/testClient1/plan<br/>+ ID ir slaptažodis"| F["TenantAuthorizationFilter"]
-    F --> A["API<br/>Program.cs"]
+    F --> A["ClientController"]
     A --> P["PlanService"]
     P --> R["JsonClientRepository"]
     R --> D[("data/testClient1.json")]
@@ -25,8 +25,8 @@ flowchart LR
 | Komponentas schemoje | Atsakomybė šiame scenarijuje | Vieta galutiniame kode |
 | --- | --- | --- |
 | Puslapis | Siunčia užklausą, parodo savaitės kalendorių ir netilpusius įrašus | [index.html](src/Planuoklis.Api/wwwroot/index.html), `showPlan`, `drawWeek` |
-| TenantAuthorizationFilter | Tikrina slaptažodį ir ar ID adrese yra prisijungęs klientas | [TenantAuthorizationFilter.cs](src/Planuoklis.Api/Auth/TenantAuthorizationFilter.cs), `InvokeAsync` |
-| API | Sukuria šio kliento saugyklą, paslaugą ir planuotoją, grąžina JSON | [Program.cs](src/Planuoklis.Api/Program.cs), `MapGet("/plan")` |
+| TenantAuthorizationFilter | Tikrina slaptažodį ir ar ID adrese yra prisijungęs klientas | [TenantAuthorizationFilter.cs](src/Planuoklis.Api/Auth/TenantAuthorizationFilter.cs), `OnAuthorization` |
+| ClientController | Sukuria šio kliento saugyklą, paslaugą ir planuotoją, grąžina JSON | [ClientController.cs](src/Planuoklis.Api/Controllers/ClientController.cs), `Plan` |
 | PlanService | Įkelia kliento nustatymus ir įrašus į `ScheduleInput` | [PlanService.cs](src/Planuoklis.App/Services/PlanService.cs), `MakePlan` |
 | JsonClientRepository | Skaito tik vieno kliento failą | [JsonClientRepository.cs](src/Planuoklis.App/Storage/JsonClientRepository.cs), `Load` |
 | Planner | Tikrina įvestį, kuria tinklelį, sudeda fiksuotus įrašus | [Planner.cs](src/Planuoklis.Scheduler/Planner.cs), `ScheduleWeek` |
@@ -74,7 +74,7 @@ Testas: `Annas_setting_changes_only_her_plan` ([TenantApiTests.cs](tests/Planuok
 
 **API užklausa**  `GET /clients/testClient1/plan?from=2026-12-14` prisijungimą ima iš savo antraštės, datas iš adreso, nustatymus ir įrašus iš `data/testClient1.json`. Saugykla, paslauga ir planuotojas sukuriami kiekvienai užklausai, sesijų ir statinių duomenų nėra. Todėl užklausą gali aptarnauti bet kuris procesas su tuo pačiu duomenų aplanku.
 
-**Vietinis paleidimas**  Reikia įjungto „Docker Desktop“ ([README](README.md), „Tools“). Komanda: `docker compose up --build`. [docker-compose.yml](docker-compose.yml) nustato aplinkos kintamuosius `DataFolder` ir `ASPNETCORE_HTTP_PORTS`; API skaito `app.Configuration["DataFolder"]` ([Program.cs](src/Planuoklis.Api/Program.cs)).
+**Vietinis paleidimas**  Reikia įjungto „Docker Desktop“ ([README](README.md), „Tools“). Komanda: `docker compose up --build`. [docker-compose.yml](docker-compose.yml) nustato aplinkos kintamuosius `DataFolder` ir `ASPNETCORE_HTTP_PORTS`; numatytoji reikšmė yra [appsettings.json](src/Planuoklis.Api/appsettings.json), o aplinkos kintamasis ją pakeičia. Ją skaito `ClientController` ir `TenantAuthorizationFilter` per `IConfiguration`.
 
 ## Architektūros dokumentas ir AI
 
